@@ -144,13 +144,23 @@
         '</a>';
     }).join("");
 
-    return '' +
-      '<div class="stack">' +
-        '<div class="player">' +
+    var isFile = location.protocol === "file:";
+    var playerBox = isFile
+      ? '<div class="player">' +
+          '<div class="player__fallback">' +
+            '<p>يوتيوب مش بيسمح بالتشغيل جوه صفحة مفتوحة من ملف على الجهاز. اتفرج على الفيديو من هنا.</p>' +
+            '<a class="btn btn--onDark" href="' + watchUrl(v.id) + '" target="_blank" rel="noopener noreferrer">' + ICON_LINK + '<span>المشاهدة على يوتيوب</span></a>' +
+          '</div>' +
+        '</div>'
+      : '<div class="player">' +
           '<iframe src="' + embedUrl(v.id) + '" title="' + esc(v.title) + '" loading="eager" ' +
             'allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" ' +
             'referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>' +
-        '</div>' +
+        '</div>';
+
+    return '' +
+      '<div class="stack">' +
+        playerBox +
         '<div class="player-meta">' +
           '<h1 class="player-meta__title">' + esc(v.title) + '</h1>' +
           '<div class="video-card__meta">' + ICON_CLOCK + '<span>' + esc(fmtDur(v.minutes)) + '</span>' +
