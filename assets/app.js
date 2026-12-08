@@ -22,10 +22,11 @@
       .replace(/"/g, "&quot;");
   }
 
-  function fmtDur(min) {
-    var m = parseInt(min, 10);
-    if (!isFinite(m) || m <= 0) return "";
-    if (m < 1) return "أقل من دقيقة";
+  function fmtDur(sec) {
+    var s = parseInt(sec, 10);
+    if (!isFinite(s) || s <= 0) return "";
+    if (s < 60) return "أقل من دقيقة";
+    var m = Math.round(s / 60);
     if (m === 1) return "دقيقة واحدة";
     if (m === 2) return "دقيقتين";
     if (m < 60) return m + " دقيقة";
@@ -38,17 +39,17 @@
   function counts(section) {
     var v = 0, p = 0, sec = 0;
     section.items.forEach(function (it) {
-      if (it.type === "video") { v++; sec += (parseInt(it.min, 10) || 0); }
+      if (it.type === "video") { v++; sec += (parseInt(it.sec, 10) || 0); }
       else if (it.type === "pdf") p++;
     });
     return { videos: v, pdfs: p, sec: sec };
   }
 
-  function fmtTotal(min) {
-    var m = parseInt(min, 10) || 0;
-    if (!m) return "";
-    if (m < 60) return fmtDur(m);
-    return Math.round(m / 60) + " ساعة";
+  function fmtTotal(sec) {
+    var s = parseInt(sec, 10) || 0;
+    if (!s) return "";
+    if (s < 3600) return fmtDur(s);
+    return Math.round(s / 3600) + " ساعة";
   }
 
   function metaLine(section) {
@@ -181,7 +182,7 @@
         return '' +
           '<article class="video-card">' +
             '<h3 class="video-card__title">' + esc(it.title) + '</h3>' +
-            '<div class="video-card__meta">' + ICON_CLOCK + '<span>' + esc(fmtDur(it.min)) + '</span>' + sourceChip() + '</div>' +
+            '<div class="video-card__meta">' + ICON_CLOCK + '<span>' + esc(fmtDur(it.sec)) + '</span>' + sourceChip() + '</div>' +
             '<div class="video-card__actions">' +
               '<a class="btn btn--primary" href="' + itemHref(it) + '">' + ICON_PLAY + '<span>العرض في التطبيق</span></a>' +
               '<a class="btn btn--ghost" href="' + watchUrl(it.id) + '" target="_blank" rel="noopener noreferrer">' + ICON_LINK + '<span>العرض في يوتيوب</span></a>' +
@@ -222,7 +223,7 @@
         '<a class="mini-row" href="' + itemHref(x) + '">' +
           '<span class="mini-row__icon">' + (x.type === "video" ? ICON_PLAY : ICON_PDF) + '</span>' +
           '<span class="mini-row__title">' + esc(itemTitle(x)) + '</span>' +
-          '<span class="mini-row__dur">' + esc(x.type === "video" ? fmtDur(x.min) : "PDF") + '</span>' +
+          '<span class="mini-row__dur">' + esc(x.type === "video" ? fmtDur(x.sec) : "PDF") + '</span>' +
         '</a>';
     }).join("");
 
@@ -245,7 +246,7 @@
         playerBox +
         '<div class="player-meta">' +
           '<h1 class="player-meta__title">' + esc(v.title) + '</h1>' +
-          '<div class="video-card__meta">' + ICON_CLOCK + '<span>' + esc(fmtDur(v.min)) + '</span>' +
+          '<div class="video-card__meta">' + ICON_CLOCK + '<span>' + esc(fmtDur(v.sec)) + '</span>' +
             '<span>·</span><span>' + esc(hit.section.name) + '</span>' + sourceChip() + '</div>' +
           '<div class="player-meta__actions">' +
             '<a class="btn btn--primary" href="' + back + '">' + ICON_CHEVRON + '<span>رجوع للقائمة</span></a>' +
@@ -285,7 +286,7 @@
         '<a class="mini-row" href="' + itemHref(x) + '">' +
           '<span class="mini-row__icon">' + (x.type === "video" ? ICON_PLAY : ICON_PDF) + '</span>' +
           '<span class="mini-row__title">' + esc(itemTitle(x)) + '</span>' +
-          '<span class="mini-row__dur">' + esc(x.type === "video" ? fmtDur(x.min) : "PDF") + '</span>' +
+          '<span class="mini-row__dur">' + esc(x.type === "video" ? fmtDur(x.sec) : "PDF") + '</span>' +
         '</a>';
     }).join("");
 
