@@ -20,6 +20,7 @@
   }
   loadPrefs();
   prefs.editing = false;
+  if (["pen", "hi", "text", "eraser"].indexOf(prefs.tool) < 0) prefs.tool = "pen";
 
   function ikey(slug, n) { return "geo.ink." + slug + ".p" + n; }
   function loadItems(slug, n) {
