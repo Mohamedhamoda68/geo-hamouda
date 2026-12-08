@@ -19,6 +19,7 @@
     try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (e) {}
   }
   loadPrefs();
+  prefs.editing = false;
 
   function ikey(slug, n) { return "geo.ink." + slug + ".p" + n; }
   function loadItems(slug, n) {
