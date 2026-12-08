@@ -3,7 +3,7 @@
   "use strict";
 
   var PREFS_KEY = "geo.ink.prefs";
-  var prefs = { tool: "pen", color: "#c62828", width: 4, penOnly: true, zoom: 1 };
+  var prefs = { tool: "pen", color: "#c62828", width: 4, penOnly: true, zoom: 1, editing: false };
   var COLORS = ["#c62828", "#1565c0", "#2e7d32", "#f9a825", "#6a1b9a", "#111111"];
   var WIDTHS = [2, 4, 7];
   var HI_ALPHA = 0.3;
@@ -118,7 +118,13 @@
 
   /* ---------- toolbar ---------- */
 
-  var bar = null;
+  var bar = null, shell = null, toggle = null, menu = null;
+
+  function row() {
+    var d = document.createElement("div");
+    d.className = "ink-bar__row";
+    return d;
+  }
 
   function btn(label, title, on, handler) {
     var b = document.createElement("button");
@@ -126,35 +132,76 @@
     b.className = "ink-btn" + (on ? " is-on" : "");
     b.title = title || label;
     b.innerHTML = label;
-    b.addEventListener("click", function (ev) { ev.preventDefault(); handler(); });
+    b.addEventListener("click", function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      handler();
+    });
+    return b;
+  }
+
+  function menuItem(label, handler) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "ink-menu__item";
+    b.textContent = label;
+    b.addEventListener("click", function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (menu) menu.hidden = true;
+      handler();
+    });
     return b;
   }
 
   function buildBar(root) {
+    shell = document.createElement("div");
+    shell.className = "ink-shell";
+
+    toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "ink-toggle";
+    toggle.setAttribute("data-act", "toggle-edit");
+    toggle.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L20 8l-4-4L4 16z"/></svg><span>تحرير الصفحة</span>';
+    toggle.addEventListener("click", function (ev) {
+      ev.preventDefault();
+      prefs.editing = !prefs.editing;
+      savePrefs();
+      refresh();
+    });
+
     bar = document.createElement("div");
     bar.className = "ink-bar";
 
-    var tools = document.createElement("div");
-    tools.className = "ink-bar__row";
-    var toolDefs = [
-      ["pen", "قلم", "قلم حر"],
-      ["hi", "هايلايتر", "تظليل"],
-      ["text", "نص", "كتابة نص"],
-      ["eraser", "ممحاة", "ممحاة"],
-      ["off", "توقف", "إيقاف الرسم (تنقل عادي)"]
-    ];
-    toolDefs.forEach(function (d) {
-      var b = btn(d[1], d[2], prefs.tool === d[0], function () {
+    var r1 = row();
+    [["pen", "قلم"], ["hi", "هايلايتر"], ["text", "نص"], ["eraser", "ممحاة"]].forEach(function (d) {
+      var b = btn(d[1], d[1], prefs.tool === d[0], function () {
         prefs.tool = d[0];
+        prefs.editing = true;
         savePrefs();
         refresh();
       });
       b.setAttribute("data-tool", d[0]);
-      tools.appendChild(b);
+      r1.appendChild(b);
     });
 
-    var colors = document.createElement("div");
-    colors.className = "ink-bar__row ink-colors";
+    var penOnlyB = btn("قلم فقط", "يتجاهل لمسة الإصبع تمامًا", prefs.penOnly, function () {
+      prefs.penOnly = !prefs.penOnly;
+      savePrefs();
+      refresh();
+    });
+    penOnlyB.setAttribute("data-act", "penonly");
+    r1.appendChild(penOnlyB);
+
+    var moreB = btn("⋯", "أدوات تانية", false, function () {
+      if (menu) menu.hidden = !menu.hidden;
+    });
+    moreB.setAttribute("data-act", "more");
+    moreB.setAttribute("aria-haspopup", "true");
+    r1.appendChild(moreB);
+
+    var r2 = row();
+    r2.className = "ink-bar__row ink-bar__row--colors";
     COLORS.forEach(function (c) {
       var b = document.createElement("button");
       b.type = "button";
@@ -164,45 +211,63 @@
       b.setAttribute("data-color", c);
       b.addEventListener("click", function (ev) {
         ev.preventDefault();
-        prefs.color = c; savePrefs(); refresh();
+        prefs.color = c;
+        savePrefs();
+        refresh();
       });
-      colors.appendChild(b);
+      r2.appendChild(b);
     });
-
-    var widths = document.createElement("div");
-    widths.className = "ink-bar__row";
+    var sep = document.createElement("span");
+    sep.className = "ink-sep";
+    r2.appendChild(sep);
     WIDTHS.forEach(function (w) {
       var b = btn('<span class="ink-dot" style="width:' + (w + 3) + 'px;height:' + (w + 3) + 'px"></span>', "سُمك الخط", prefs.width === w, function () {
-        prefs.width = w; savePrefs(); refresh();
+        prefs.width = w;
+        savePrefs();
+        refresh();
       });
       b.setAttribute("data-width", String(w));
-      widths.appendChild(b);
+      r2.appendChild(b);
     });
 
-    var acts = document.createElement("div");
-    acts.className = "ink-bar__row";
-    var undoB = btn("تراجع", "تراجع", false, function () { undo(); });
-    undoB.setAttribute("data-act", "undo");
-    var redoB = btn("إعادة", "إعادة", false, function () { redo(); });
-    redoB.setAttribute("data-act", "redo");
-    var penOnlyB = btn("قلم فقط", "يتجاهل لمسة الإصبع", prefs.penOnly, function () {
-      prefs.penOnly = !prefs.penOnly; savePrefs(); refresh();
-    });
-    penOnlyB.setAttribute("data-act", "penonly");
-    var zoomB = btn("تكبير", "تكبير الصفحة", prefs.zoom > 1, function () {
+    menu = document.createElement("div");
+    menu.className = "ink-menu";
+    menu.hidden = true;
+    menu.appendChild(menuItem("تراجع", undo));
+    menu.appendChild(menuItem("إعادة", redo));
+    menu.appendChild(menuItem("تكبير الصفحة", function () {
       prefs.zoom = prefs.zoom >= 2 ? 1 : (prefs.zoom >= 1.5 ? 2 : 1.5);
-      savePrefs(); refresh();
-    });
-    zoomB.setAttribute("data-act", "zoom");
-    var pngB = btn("PNG", "تنزيل الصفحة صورة", false, function () { exportPng(); });
-    var pdfB = btn("طباعة/PDF", "تنزيل كل الأوراق PDF", false, function () { window.print(); });
-    [undoB, redoB, penOnlyB, zoomB, pngB, pdfB].forEach(function (b) { acts.appendChild(b); });
+      savePrefs();
+      refresh();
+    }));
+    menu.appendChild(menuItem("تنزيل الصفحة PNG", exportPng));
+    menu.appendChild(menuItem("طباعة / حفظ PDF", function () { window.print(); }));
+    menu.appendChild(menuItem("مسح كتابة الصفحة", function () {
+      var pg = state && state.pages[state.active];
+      if (!pg || !pg.items.length) return;
+      snapshot(pg);
+      pg.items = [];
+      saveItems(pg);
+      drawAll(pg);
+    }));
+    menu.appendChild(menuItem("إيقاف التحرير", function () {
+      prefs.editing = false;
+      savePrefs();
+      refresh();
+    }));
 
-    bar.appendChild(tools);
-    bar.appendChild(colors);
-    bar.appendChild(widths);
-    bar.appendChild(acts);
-    root.insertBefore(bar, root.firstChild);
+    bar.appendChild(r1);
+    bar.appendChild(r2);
+    bar.appendChild(menu);
+    shell.appendChild(toggle);
+    shell.appendChild(bar);
+    root.insertBefore(shell, root.firstChild);
+
+    document.addEventListener("click", function (ev) {
+      if (!menu || menu.hidden) return;
+      if (bar && bar.contains(ev.target)) return;
+      menu.hidden = true;
+    });
   }
 
   function syncButtons() {
@@ -216,6 +281,13 @@
 
   function refresh() {
     if (!bar) return;
+    if (shell) shell.classList.toggle("is-editing", !!prefs.editing);
+    bar.hidden = !prefs.editing;
+    if (toggle) {
+      toggle.classList.toggle("is-on", !!prefs.editing);
+      var lab = toggle.querySelector("span");
+      if (lab) lab.textContent = prefs.editing ? "إيقاف التحرير" : "تحرير الصفحة";
+    }
     Array.prototype.forEach.call(bar.querySelectorAll("[data-tool]"), function (b) {
       b.classList.toggle("is-on", b.getAttribute("data-tool") === prefs.tool);
     });
@@ -227,12 +299,10 @@
     });
     var po = bar.querySelector('[data-act="penonly"]');
     if (po) po.classList.toggle("is-on", prefs.penOnly);
-    var zb = bar.querySelector('[data-act="zoom"]');
-    if (zb) zb.classList.toggle("is-on", prefs.zoom > 1);
 
     if (!state) return;
     state.pages.forEach(function (pg) {
-      var draw = prefs.tool !== "off";
+      var draw = prefs.editing && prefs.tool !== "off";
       pg.canvas.style.pointerEvents = draw ? "auto" : "none";
       pg.canvas.style.touchAction = (draw && !prefs.penOnly) ? "none" : "auto";
       pg.canvas.style.cursor = draw ? (prefs.tool === "eraser" ? "cell" : "crosshair") : "auto";
@@ -324,7 +394,7 @@
     var cur = null, drawing = false, erasing = false;
 
     cv.addEventListener("pointerdown", function (e) {
-      if (prefs.tool === "off") return;
+      if (!prefs.editing || prefs.tool === "off") return;
       if (prefs.penOnly && e.pointerType !== "pen") return;
       if (prefs.tool === "text") { e.preventDefault(); startText(pg, e); return; }
       e.preventDefault();
