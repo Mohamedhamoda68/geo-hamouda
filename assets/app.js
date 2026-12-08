@@ -30,7 +30,8 @@
     if (m < 60) return m + " دقيقة";
     var h = Math.floor(m / 60);
     var r = m % 60;
-    return r ? h + " س " + r + " د" : h + " ساعة";
+    var hours = h === 1 ? "ساعة" : (h === 2 ? "ساعتين" : h + " ساعات");
+    return r ? hours + " و" + r + " دقيقة" : hours;
   }
 
   function totalMinutes(section) {
@@ -92,7 +93,7 @@
           '<div class="dedication__rule" aria-hidden="true"></div>' +
         '</section>' +
         '<div class="stats">' +
-          '<div class="stat"><span class="stat__num">' + DATA.sections.length + '</span><span class="stat__label">قسم</span></div>' +
+          '<div class="stat"><span class="stat__num">' + DATA.sections.length + '</span><span class="stat__label">أقسام</span></div>' +
           '<div class="stat"><span class="stat__num">' + total + '</span><span class="stat__label">فيديو</span></div>' +
         '</div>' +
         '<div class="section-label"><h2>الأقسام</h2><span>' + DATA.sections.length + ' أقسام</span></div>' +
