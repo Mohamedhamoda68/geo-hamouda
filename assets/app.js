@@ -266,18 +266,15 @@
     
     var pages = [];
     for (var n = 1; n <= it.pages; n++) {
-      var key = "geo.ans." + it.slug + ".p" + n;
       pages.push('' +
         '<figure class="sheet" data-pdfpage="' + n + '">' +
           '<div class="sheet__loading">بيتم تحميل الصفحة…</div>' +
-          '<img alt="صفحة ' + n + ' من ' + esc(it.name) + '" hidden>' +
+          '<div class="ink">' +
+            '<img alt="صفحة ' + n + ' من ' + esc(it.name) + '" hidden>' +
+            '<canvas class="ink__canvas"></canvas>' +
+          '</div>' +
           '<figcaption><span>صفحة ' + n + ' من ' + it.pages + '</span></figcaption>' +
-        '</figure>' +
-        (isEssay ? '<div class="answer">' +
-            '<label class="answer__label" for="' + esc(key) + '">مساحة الإجابة — أسئلة صفحة ' + n + '</label>' +
-            '<textarea id="' + esc(key) + '" class="answer__box" data-key="' + esc(key) + '" rows="6" placeholder="اكتب إجابتك هنا…"></textarea>' +
-            '<div class="answer__foot"><span>إجابتك بتتحفظ على الجهاز</span><button type="button" class="linkish" data-clear="' + esc(key) + '">مسح</button></div>' +
-          '</div>' : ''));
+        '</figure>');
     }
 
     var rest = hit.section.items.filter(function (x) { return !(x.type === "pdf" && x.slug === it.slug); });
@@ -302,7 +299,7 @@
         '<div class="credit-card">' +
           '<p><strong>' + esc(SOURCE) + '</strong></p>' +
           (isEssay
-            ? '<p>دي ورقة أسئلة مقالية، بتتحل كتابةً. اكتب إجابتك في المساحة اللي تحت كل صفحة.</p>' +
+            ? '<p>دي ورقة أسئلة مقالية. اكتب أو ارسم على الصفحة نفسها بالقلم أو بإيدك، والشغل بيتحفظ لوحده.</p>' +
               '<p class="credit-card__note">بدون مفتاح إجابة — الملف نسخة طلبة.</p>'
             : '<p>ملاحظات المحاضرة زي ما هي على المنصة.</p>') +
         '</div>' +
@@ -396,11 +393,12 @@
       title = DATA.app;
     }
 
+    if (window.INK && !(parts[0] === "p" && parts[1])) window.INK.unmount();
     appEl.innerHTML = html;
     restoreAnswers();
     if (parts[0] === "p" && parts[1]) {
       var ph2 = findItem("pdf", decodeURIComponent(parts[1]));
-      if (ph2) hydratePdf(ph2.item);
+      if (ph2) { hydratePdf(ph2.item); if (window.INK) window.INK.mount(ph2.item.slug, appEl); }
     }
     appEl.classList.remove("route-enter");
     void appEl.offsetWidth;
