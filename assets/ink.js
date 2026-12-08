@@ -2,8 +2,8 @@
 (function () {
   "use strict";
 
-  var PREFS_KEY = "geo.ink.prefs";
-  var prefs = { tool: "pen", color: "#c62828", width: 4, penOnly: true, zoom: 1, editing: false };
+  var PREFS_KEY = "geo.ink.prefs.v2";
+  var prefs = { tool: "pen", color: "#c62828", width: 4, penOnly: false, zoom: 1, editing: false };
   var COLORS = ["#c62828", "#1565c0", "#2e7d32", "#f9a825", "#6a1b9a", "#111111"];
   var WIDTHS = [2, 4, 7];
   var HI_ALPHA = 0.3;
@@ -305,7 +305,7 @@
     state.pages.forEach(function (pg) {
       var draw = prefs.editing && prefs.tool !== "off";
       pg.canvas.style.pointerEvents = draw ? "auto" : "none";
-      pg.canvas.style.touchAction = (draw && !prefs.penOnly) ? "none" : "auto";
+      pg.canvas.style.touchAction = draw ? "none" : "auto";
       pg.canvas.style.cursor = draw ? (prefs.tool === "eraser" ? "cell" : "crosshair") : "auto";
       pg.wrap.style.width = (prefs.zoom * 100) + "%";
     });
@@ -440,7 +440,10 @@
     }
     cv.addEventListener("pointerup", end);
     cv.addEventListener("pointercancel", end);
-    cv.addEventListener("pointerleave", end);
+    cv.addEventListener("pointerleave", function (e) {
+      if (cv.hasPointerCapture && cv.hasPointerCapture(e.pointerId)) return;
+      end(e);
+    });
   }
 
   function setupPage(sheet, slug, n) {
