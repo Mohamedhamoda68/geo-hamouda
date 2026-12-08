@@ -134,6 +134,15 @@
 
     var v = hit.video;
     var back = "#/s/" + hit.index;
+    var rest = hit.section.videos.filter(function (x) { return x.id !== v.id; });
+    var restRows = rest.map(function (x) {
+      return '' +
+        '<a class="mini-row" href="#/v/' + encodeURIComponent(x.id) + '">' +
+          '<span class="mini-row__icon">' + ICON_PLAY + '</span>' +
+          '<span class="mini-row__title">' + esc(x.title) + '</span>' +
+          '<span class="mini-row__dur">' + esc(fmtDur(x.minutes)) + '</span>' +
+        '</a>';
+    }).join("");
 
     return '' +
       '<div class="stack">' +
@@ -151,6 +160,7 @@
             '<a class="btn btn--ghost" href="' + watchUrl(v.id) + '" target="_blank" rel="noopener noreferrer">' + ICON_LINK + '<span>العرض في يوتيوب</span></a>' +
           '</div>' +
         '</div>' +
+        (rest.length ? '<section class="mini"><div class="mini__head"><h2>باقي القسم</h2><span>' + rest.length + ' فيديو</span></div><div class="mini-list">' + restRows + '</div></section>' : '') +
       '</div>';
   }
 
