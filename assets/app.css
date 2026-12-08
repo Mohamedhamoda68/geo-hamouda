@@ -789,3 +789,105 @@ a { color: inherit; text-decoration: none; }
 .sheet.is-ready .sheet__loading { display: none; }
 .sheet.is-failed .sheet__loading { color: var(--accent); }
 .sheet img[hidden] { display: none; }
+
+/* ---------- ink layer ---------- */
+
+.sheet { overflow: auto; }
+
+.ink { position: relative; width: 100%; line-height: 0; }
+
+.ink img { width: 100%; height: auto; }
+
+.ink__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: auto;
+}
+
+.ink-text {
+  position: absolute;
+  min-width: 140px;
+  max-width: 80%;
+  padding: 4px 6px;
+  border: 1px dashed var(--brand);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, .92);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.5;
+  direction: rtl;
+  transform: translate(-100%, -1.2em);
+  z-index: 5;
+}
+
+.ink-bar {
+  position: sticky;
+  top: 64px;
+  z-index: 15;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  padding: var(--s2) var(--s3);
+  background: rgba(255, 255, 255, .96);
+  backdrop-filter: saturate(180%) blur(10px);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-1);
+}
+
+.ink-bar__row { display: flex; align-items: center; gap: 6px; }
+
+.ink-btn {
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-family: var(--font);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.ink-btn:hover { color: var(--brand); border-color: var(--brand); }
+
+.ink-btn.is-on {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+}
+
+.ink-swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .15);
+  cursor: pointer;
+  padding: 0;
+}
+
+.ink-swatch.is-on { border-color: var(--ink); }
+
+.ink-dot {
+  display: inline-block;
+  border-radius: 50%;
+  background: var(--ink-2);
+}
+
+.ink-btn.is-on .ink-dot { background: #fff; }
+
+@media print {
+  .topbar, .footer, .ink-bar, .credit-card, .mini, .page-sub, .video-card__meta, .backlink { display: none !important; }
+  .sheet { break-inside: avoid; overflow: visible !important; }
+  .ink { width: 100% !important; }
+  body { background: #fff; }
+}
