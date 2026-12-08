@@ -167,6 +167,14 @@
           '<div class="stat"><span class="stat__num">' + totalV + '</span><span class="stat__label">فيديو</span></div>' +
           '<div class="stat"><span class="stat__num">' + totalP + '</span><span class="stat__label">ورقة PDF</span></div>' +
         '</div>' +
+        '<a class="bank-cta" href="#/bank">' +
+          '<span class="bank-cta__icon">' + ICON_PDF + '</span>' +
+          '<span class="bank-cta__body">' +
+            '<span class="bank-cta__title">بنك الأسئلة</span>' +
+            '<span class="bank-cta__meta">كل سؤال في صفحة · الإجابة وشرح المنصة</span>' +
+          '</span>' +
+          '<span class="section-card__chevron">' + ICON_CHEVRON + '</span>' +
+        '</a>' +
         '<div class="section-label"><h2>الأقسام</h2><span>' + DATA.sections.length + ' أقسام</span></div>' +
         '<div class="section-list">' + cards + '</div>' +
         '<p class="credit">' + esc(SOURCE) + '</p>' +
@@ -364,6 +372,144 @@
     }
   }
 
+
+  /* ---------- بنك الأسئلة ---------- */
+
+  function bankLoading(label) {
+    return '<div class="stack"><div class="bank-loading"><span class="bank-spin" aria-hidden="true"></span><span>بيتم تحميل ' + esc(label || 'بنك الأسئلة') + '…</span></div></div>';
+  }
+
+  function bankLoad(src, cb) {
+    var el = document.createElement("script");
+    el.src = src;
+    el.onload = function () { cb(null); };
+    el.onerror = function () { cb(new Error("load")); };
+    document.head.appendChild(el);
+  }
+
+  function bankFindExam(id) {
+    var secs = (window.GEO_BANK && window.GEO_BANK.sections) || [];
+    for (var i = 0; i < secs.length; i++) {
+      for (var j = 0; j < secs[i].exams.length; j++) {
+        if (String(secs[i].exams[j].id) === String(id)) return { sec: secs[i], exam: secs[i].exams[j], pos: j };
+      }
+    }
+    return null;
+  }
+
+  function viewBank() {
+    if (!window.GEO_BANK) return bankLoading();
+    var secs = window.GEO_BANK.sections;
+    var totalExams = 0, totalQ = 0;
+    var blocks = secs.map(function (s) {
+      totalExams += s.exams.length;
+      var rows = s.exams.map(function (e, i) {
+        totalQ += e.count;
+        return '' +
+          '<a class="bank-exam" href="#/bank/' + e.id + '/1">' +
+            '<span class="bank-exam__num">' + (i + 1) + '</span>' +
+            '<span class="bank-exam__body">' +
+              '<span class="bank-exam__title">' + esc(e.name) + '</span>' +
+              '<span class="bank-exam__meta">' + e.count + ' سؤال</span>' +
+            '</span>' +
+            '<span class="section-card__chevron">' + ICON_CHEVRON + '</span>' +
+          '</a>';
+      }).join("");
+      return '' +
+        '<section class="bank-sec">' +
+          '<div class="section-label"><h2>' + esc(s.name) + '</h2><span>' + s.exams.length + ' امتحان</span></div>' +
+          '<div class="bank-list">' + rows + '</div>' +
+        '</section>';
+    }).join("");
+
+    return '' +
+      '<div class="stack">' +
+        '<div class="page-head">' +
+          '<p class="eyebrow">بنك الأسئلة</p>' +
+          '<h1 class="page-title">كل سؤال في صفحة</h1>' +
+          '<p class="page-sub">' + totalQ + ' سؤال في ' + totalExams + ' امتحان وواجب، بنفس ترتيب المنصة. اضغط على أي امتحان تبدأ منه.</p>' +
+        '</div>' +
+        '<div class="stats stats--3">' +
+          '<div class="stat"><span class="stat__num">' + secs.length + '</span><span class="stat__label">أقسام</span></div>' +
+          '<div class="stat"><span class="stat__num">' + totalExams + '</span><span class="stat__label">امتحان</span></div>' +
+          '<div class="stat"><span class="stat__num">' + totalQ + '</span><span class="stat__label">سؤال</span></div>' +
+        '</div>' +
+        blocks +
+        '<p class="credit">' + esc(SOURCE) + '</p>' +
+      '</div>';
+  }
+
+  var OPT_LETTERS = ["أ", "ب", "ج", "د"];
+
+  function viewExam(id, nStr) {
+    if (!window.GEO_BANK) return bankLoading();
+    var hit = bankFindExam(id);
+    if (!hit) return viewNotFound();
+    var secData = window.GEO_BANK_SEC && window.GEO_BANK_SEC[hit.sec.index];
+    if (!secData) return bankLoading("أسئلة " + hit.exam.name);
+    var ex = null;
+    for (var i = 0; i < secData.length; i++) { if (String(secData[i].id) === String(id)) { ex = secData[i]; break; } }
+    if (!ex || !ex.qs.length) return viewNotFound();
+
+    var total = ex.qs.length;
+    var n = parseInt(nStr || "1", 10);
+    if (!n || n < 1) n = 1;
+    if (n > total) n = total;
+    var q = ex.qs[n - 1];
+
+    var opts = q.opts.map(function (o, k) {
+      var isRight = String(o) === String(q.correct);
+      return '' +
+        '<tr class="bank-opt" data-right="' + (isRight ? "1" : "0") + '">' +
+          '<td class="bank-opt__letter">' + (OPT_LETTERS[k] || (k + 1)) + '</td>' +
+          '<td class="bank-opt__text">' + esc(o) + '</td>' +
+        '</tr>';
+    }).join("");
+
+    var fig = q.img
+      ? '<figure class="bank-fig"><img src="' + esc(q.img) + '" alt="رسمة السؤال ' + n + '" loading="lazy" decoding="async"></figure>'
+      : '';
+
+    var prev = n > 1 ? '<a class="bank-nav__btn" href="#/bank/' + id + '/' + (n - 1) + '">السؤال السابق</a>' : '<span class="bank-nav__btn is-off">السؤال السابق</span>';
+    var next = n < total ? '<a class="bank-nav__btn" href="#/bank/' + id + '/' + (n + 1) + '">السؤال التالي</a>' : '<span class="bank-nav__btn is-off">السؤال التالي</span>';
+
+    return '' +
+      '<div class="stack">' +
+        '<div class="page-head">' +
+          '<p class="eyebrow">' + esc(hit.sec.name) + '</p>' +
+          '<h1 class="page-title">' + esc(ex.name) + '</h1>' +
+          '<p class="page-sub">سؤال ' + n + ' من ' + total + sourceChip() + '</p>' +
+        '</div>' +
+        '<article class="bank-q" aria-label="سؤال ' + n + '">' +
+          '<div class="bank-q__head"><span class="bank-q__num">' + n + '</span><span class="bank-q__of">من ' + total + '</span></div>' +
+          '<p class="bank-q__text">' + esc(q.text) + '</p>' +
+          fig +
+          '<table class="bank-opts"><tbody>' + opts + '</tbody></table>' +
+          '<button type="button" class="bank-reveal" data-reveal="1">إظهار الإجابة الصحيحة</button>' +
+          '<div class="bank-answer" hidden>' +
+            '<p class="bank-answer__label">الإجابة الصحيحة</p>' +
+            '<p class="bank-answer__value">' + esc(q.correct) + '</p>' +
+            (q.note ? '<p class="bank-answer__label">شرح المنصة</p><p class="bank-answer__note">' + esc(q.note) + '</p>' : '') +
+          '</div>' +
+        '</article>' +
+        '<nav class="bank-nav">' + prev + '<span class="bank-nav__pos">' + n + ' / ' + total + '</span>' + next + '</nav>' +
+        '<p class="credit">' + esc(SOURCE) + '</p>' +
+      '</div>';
+  }
+
+  function wireBank() {
+    var btn = appEl.querySelector('[data-reveal]');
+    if (!btn) return;
+    btn.addEventListener("click", function () {
+      var card = appEl.querySelector(".bank-q");
+      var ans = card && card.querySelector(".bank-answer");
+      if (!ans) return;
+      var show = ans.hasAttribute("hidden");
+      if (show) { ans.removeAttribute("hidden"); btn.textContent = "إخفاء الإجابة"; }
+      else { ans.setAttribute("hidden", ""); btn.textContent = "إظهار الإجابة الصحيحة"; }
+    });
+  }
+
   function route() {
     var hash = (location.hash || "").replace(/^#\/?/, "");
     var parts = hash.split("/").filter(Boolean);
@@ -382,6 +528,19 @@
       title = hit ? hit.item.title + " — " + DATA.app : DATA.app;
       backHref = hit ? "#/s/" + hit.index : "#/";
       backText = "القائمة";
+    } else if (parts[0] === "bank") {
+      if (parts[1]) {
+        var bh = bankFindExam(parts[1]);
+        html = viewExam(parts[1], parts[2]);
+        title = bh ? bh.exam.name + " — " + DATA.app : DATA.app;
+        backHref = "#/bank";
+        backText = "بنك الأسئلة";
+      } else {
+        html = viewBank();
+        title = "بنك الأسئلة — " + DATA.app;
+        backHref = "#/";
+        backText = "الرئيسية";
+      }
     } else if (parts[0] === "p" && parts[1]) {
       var ph = findItem("pdf", decodeURIComponent(parts[1]));
       html = viewPdf(decodeURIComponent(parts[1]));
@@ -407,6 +566,19 @@
     document.title = title;
     setBack(backHref, backText);
     window.scrollTo(0, 0);
+
+    if (parts[0] === "bank") {
+      var needIndex = !window.GEO_BANK;
+      var bh2 = parts[1] ? bankFindExam(parts[1]) : null;
+      var needSec = parts[1] && bh2 && !(window.GEO_BANK_SEC && window.GEO_BANK_SEC[bh2.sec.index]);
+      if (needIndex || needSec) {
+        var after = function () { route(); };
+        if (needIndex) bankLoad("assets/bank.js?v=15", function () { if (needSec || parts[1]) { var h3 = bankFindExam(parts[1]); if (h3) bankLoad("assets/bank-" + h3.sec.index + ".js?v=15", after); else after(); } else after(); });
+        else bankLoad("assets/bank-" + bh2.sec.index + ".js?v=15", after);
+      } else {
+        wireBank();
+      }
+    }
   }
 
   window.addEventListener("hashchange", route);
