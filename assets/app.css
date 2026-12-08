@@ -792,7 +792,7 @@ a { color: inherit; text-decoration: none; }
 
 /* ---------- ink layer ---------- */
 
-.sheet { overflow: auto; }
+.sheet { overflow: auto; overscroll-behavior: contain; }
 
 .ink { position: relative; width: 100%; line-height: 0; }
 
@@ -804,6 +804,10 @@ a { color: inherit; text-decoration: none; }
   width: 100%;
   height: 100%;
   touch-action: auto;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .ink-text {
