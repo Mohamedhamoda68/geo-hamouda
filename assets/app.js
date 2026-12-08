@@ -441,72 +441,289 @@
 
   var OPT_LETTERS = ["أ", "ب", "ج", "د"];
 
-  function viewExam(id, nStr) {
-    if (!window.GEO_BANK) return bankLoading();
-    var hit = bankFindExam(id);
-    if (!hit) return viewNotFound();
-    var secData = window.GEO_BANK_SEC && window.GEO_BANK_SEC[hit.sec.index];
-    if (!secData) return bankLoading("أسئلة " + hit.exam.name);
-    var ex = null;
-    for (var i = 0; i < secData.length; i++) { if (String(secData[i].id) === String(id)) { ex = secData[i]; break; } }
-    if (!ex || !ex.qs.length) return viewNotFound();
+  function bankKey(id) { return "geo.bank." + id; }
 
-    var total = ex.qs.length;
+  function bankState(id) {
+    try {
+      var v = JSON.parse(localStorage.getItem(bankKey(id)) || "null");
+      return v && typeof v === "object" ? v : {};
+    } catch (e) { return {}; }
+  }
+
+  function bankSave(id, st) {
+    try { localStorage.setItem(bankKey(id), JSON.stringify(st)); } catch (e) {}
+  }
+
+  function bankExamData(id) {
+    if (!window.GEO_BANK) return null;
+    var hit = bankFindExam(id);
+    if (!hit) return null;
+    var secData = window.GEO_BANK_SEC && window.GEO_BANK_SEC[hit.sec.index];
+    if (!secData) return null;
+    for (var i = 0; i < secData.length; i++) {
+      if (String(secData[i].id) === String(id)) return { hit: hit, ex: secData[i] };
+    }
+    return null;
+  }
+
+  function bankAnswered(st, total) {
+    var c = 0;
+    for (var i = 0; i < total; i++) { if (st.a && st.a[i] != null) c++; }
+    return c;
+  }
+
+  function bankTally(ex, st) {
+    var right = 0, wrong = 0, skipped = 0;
+    for (var i = 0; i < ex.qs.length; i++) {
+      var a = st.a ? st.a[i] : null;
+      if (a == null) { skipped++; continue; }
+      if (String(ex.qs[i].opts[a]) === String(ex.qs[i].correct)) right++; else wrong++;
+    }
+    return { right: right, wrong: wrong, skipped: skipped, total: ex.qs.length };
+  }
+
+  function bankFig(q, n) {
+    if (!q.img) return "";
+    return '<figure class="bank-fig"><img src="' + esc(q.img) + '" alt="رسمة السؤال ' + n + '" loading="lazy" decoding="async"></figure>';
+  }
+
+  function bankOpts(q, picked, reveal) {
+    var rows = q.opts.map(function (o, k) {
+      var cls = "bank-opt";
+      var mark = "";
+      if (reveal) {
+        var isRight = String(o) === String(q.correct);
+        var isPicked = picked === k;
+        if (isRight) { cls += " is-correct"; mark = '<span class="bank-opt__mark">الإجابة الصحيحة</span>'; }
+        else if (isPicked) { cls += " is-wrong"; mark = '<span class="bank-opt__mark">اختيارك</span>'; }
+      } else if (picked === k) {
+        cls += " is-picked";
+      }
+      return '' +
+        '<tr class="' + cls + '" data-opt="' + k + '">' +
+          '<td class="bank-opt__letter">' + (OPT_LETTERS[k] || (k + 1)) + '</td>' +
+          '<td class="bank-opt__text">' + esc(o) + mark + '</td>' +
+        '</tr>';
+    }).join("");
+    return '<table class="bank-opts"><tbody>' + rows + '</tbody></table>';
+  }
+
+  function bankNav(id, n, total) {
+    var prev = n > 1 ? '<a class="bank-nav__btn" href="#/bank/' + id + '/' + (n - 1) + '">السؤال السابق</a>' : '<span class="bank-nav__btn is-off">السؤال السابق</span>';
+    var next = n < total ? '<a class="bank-nav__btn" href="#/bank/' + id + '/' + (n + 1) + '">السؤال التالي</a>' : '<span class="bank-nav__btn is-off">السؤال التالي</span>';
+    return '<nav class="bank-nav">' + prev + '<span class="bank-nav__pos">' + n + ' / ' + total + '</span>' + next + '</nav>';
+  }
+
+  function viewQuiz(id, nStr) {
+    if (!window.GEO_BANK) return bankLoading();
+    var d = bankExamData(id);
+    if (!d) return viewNotFound();
+    var ex = d.ex, total = ex.qs.length;
+    var st = bankState(id);
+    if (st.done) { location.hash = "#/bank/" + id + "/result"; return bankLoading("النتيجة"); }
+
     var n = parseInt(nStr || "1", 10);
     if (!n || n < 1) n = 1;
     if (n > total) n = total;
     var q = ex.qs[n - 1];
+    var picked = st.a && st.a[n - 1] != null ? st.a[n - 1] : null;
+    var answered = bankAnswered(st, total);
+    var pct = Math.round(answered / total * 100);
 
-    var opts = q.opts.map(function (o, k) {
-      var isRight = String(o) === String(q.correct);
-      return '' +
-        '<tr class="bank-opt" data-right="' + (isRight ? "1" : "0") + '">' +
-          '<td class="bank-opt__letter">' + (OPT_LETTERS[k] || (k + 1)) + '</td>' +
-          '<td class="bank-opt__text">' + esc(o) + '</td>' +
-        '</tr>';
-    }).join("");
-
-    var fig = q.img
-      ? '<figure class="bank-fig"><img src="' + esc(q.img) + '" alt="رسمة السؤال ' + n + '" loading="lazy" decoding="async"></figure>'
-      : '';
-
-    var prev = n > 1 ? '<a class="bank-nav__btn" href="#/bank/' + id + '/' + (n - 1) + '">السؤال السابق</a>' : '<span class="bank-nav__btn is-off">السؤال السابق</span>';
-    var next = n < total ? '<a class="bank-nav__btn" href="#/bank/' + id + '/' + (n + 1) + '">السؤال التالي</a>' : '<span class="bank-nav__btn is-off">السؤال التالي</span>';
+    var submitLabel = answered === total
+      ? 'تسليم الاختبار · ' + answered + ' / ' + total
+      : 'لسه فاضل ' + (total - answered) + ' سؤال';
+    var submitCls = answered === total ? 'bank-submit' : 'bank-submit is-off';
 
     return '' +
       '<div class="stack">' +
         '<div class="page-head">' +
-          '<p class="eyebrow">' + esc(hit.sec.name) + '</p>' +
+          '<p class="eyebrow">' + esc(d.hit.sec.name) + '</p>' +
           '<h1 class="page-title">' + esc(ex.name) + '</h1>' +
-          '<p class="page-sub">سؤال ' + n + ' من ' + total + sourceChip() + '</p>' +
+          '<p class="page-sub">' + total + ' سؤال' + sourceChip() + '</p>' +
         '</div>' +
-        '<article class="bank-q" aria-label="سؤال ' + n + '">' +
+        '<div class="bank-progress" aria-label="التقدم">' +
+          '<div class="bank-progress__bar"><span style="width:' + pct + '%"></span></div>' +
+          '<span class="bank-progress__text">' + answered + ' / ' + total + ' اتجاوب</span>' +
+        '</div>' +
+        '<article class="bank-q">' +
           '<div class="bank-q__head"><span class="bank-q__num">' + n + '</span><span class="bank-q__of">من ' + total + '</span></div>' +
           '<p class="bank-q__text">' + esc(q.text) + '</p>' +
-          fig +
-          '<table class="bank-opts"><tbody>' + opts + '</tbody></table>' +
-          '<button type="button" class="bank-reveal" data-reveal="1">إظهار الإجابة الصحيحة</button>' +
-          '<div class="bank-answer" hidden>' +
-            '<p class="bank-answer__label">الإجابة الصحيحة</p>' +
-            '<p class="bank-answer__value">' + esc(q.correct) + '</p>' +
-            (q.note ? '<p class="bank-answer__label">شرح المنصة</p><p class="bank-answer__note">' + esc(q.note) + '</p>' : '') +
-          '</div>' +
+          bankFig(q, n) +
+          bankOpts(q, picked, false) +
         '</article>' +
-        '<nav class="bank-nav">' + prev + '<span class="bank-nav__pos">' + n + ' / ' + total + '</span>' + next + '</nav>' +
+        bankNav(id, n, total) +
+        '<button type="button" class="' + submitCls + '" data-submit="1">' + submitLabel + '</button>' +
         '<p class="credit">' + esc(SOURCE) + '</p>' +
       '</div>';
   }
 
+  function viewQuestionReview(id, nStr) {
+    var d = bankExamData(id);
+    if (!d) return viewNotFound();
+    var ex = d.ex, total = ex.qs.length;
+    var st = bankState(id);
+    var n = parseInt(nStr || "1", 10);
+    if (!n || n < 1) n = 1;
+    if (n > total) n = total;
+    var q = ex.qs[n - 1];
+    var picked = st.a && st.a[n - 1] != null ? st.a[n - 1] : null;
+    var ok = picked != null && String(q.opts[picked]) === String(q.correct);
+
+    return '' +
+      '<div class="stack">' +
+        '<div class="page-head">' +
+          '<p class="eyebrow">' + esc(d.hit.sec.name) + '</p>' +
+          '<h1 class="page-title">' + esc(ex.name) + '</h1>' +
+          '<p class="page-sub">مراجعة سؤال ' + n + ' من ' + total + sourceChip() + '</p>' +
+        '</div>' +
+        '<article class="bank-q">' +
+          '<div class="bank-q__head"><span class="bank-q__num">' + n + '</span>' +
+            '<span class="bank-q__of">' + (picked == null ? 'بدون إجابة' : (ok ? 'إجابة صحيحة' : 'إجابة غلط')) + '</span></div>' +
+          '<p class="bank-q__text">' + esc(q.text) + '</p>' +
+          bankFig(q, n) +
+          bankOpts(q, picked, true) +
+          (q.note ? '<div class="bank-answer"><p class="bank-answer__label">شرح المنصة</p><p class="bank-answer__note">' + esc(q.note) + '</p></div>' : '') +
+        '</article>' +
+        bankNav(id, n, total) +
+        '<a class="bank-btn" href="#/bank/' + id + '/review">كل المراجعة</a>' +
+        '<p class="credit">' + esc(SOURCE) + '</p>' +
+      '</div>';
+  }
+
+  function viewResult(id) {
+    if (!window.GEO_BANK) return bankLoading();
+    var d = bankExamData(id);
+    if (!d) return viewNotFound();
+    var ex = d.ex, st = bankState(id);
+    if (!st.done) { location.hash = "#/bank/" + id + "/1"; return bankLoading("الاختبار"); }
+    var t = bankTally(ex, st);
+    var pct = Math.round(t.right / t.total * 100);
+
+    return '' +
+      '<div class="stack">' +
+        '<div class="page-head">' +
+          '<p class="eyebrow">النتيجة</p>' +
+          '<h1 class="page-title">' + esc(ex.name) + '</h1>' +
+          '<p class="page-sub">' + esc(d.hit.sec.name) + '</p>' +
+          '<p class="page-sub page-sub--chip">' + sourceChip() + '</p>' +
+        '</div>' +
+        '<div class="bank-result">' +
+          '<div class="bank-score"><span class="bank-score__num">' + t.right + '</span><span class="bank-score__of">/ ' + t.total + '</span></div>' +
+          '<p class="bank-score__pct">' + pct + '%</p>' +
+        '</div>' +
+        '<div class="stats stats--3">' +
+          '<div class="stat"><span class="stat__num">' + t.right + '</span><span class="stat__label">صح</span></div>' +
+          '<div class="stat"><span class="stat__num">' + t.wrong + '</span><span class="stat__label">غلط</span></div>' +
+          '<div class="stat"><span class="stat__num">' + t.skipped + '</span><span class="stat__label">بدون إجابة</span></div>' +
+        '</div>' +
+        '<a class="bank-btn bank-btn--primary" href="#/bank/' + id + '/review">مراجعة الإجابات</a>' +
+        '<button type="button" class="bank-btn" data-retry="1">إعادة الاختبار</button>' +
+        '<p class="credit">' + esc(SOURCE) + '</p>' +
+      '</div>';
+  }
+
+  function viewReview(id) {
+    if (!window.GEO_BANK) return bankLoading();
+    var d = bankExamData(id);
+    if (!d) return viewNotFound();
+    var ex = d.ex, st = bankState(id);
+    if (!st.done) { location.hash = "#/bank/" + id + "/1"; return bankLoading("الاختبار"); }
+    var t = bankTally(ex, st);
+
+    var cards = ex.qs.map(function (q, i) {
+      var picked = st.a && st.a[i] != null ? st.a[i] : null;
+      var ok = picked != null && String(q.opts[picked]) === String(q.correct);
+      return '' +
+        '<article class="bank-q bank-q--review">' +
+          '<div class="bank-q__head"><span class="bank-q__num">' + (i + 1) + '</span>' +
+            '<span class="bank-q__of">' + (picked == null ? 'بدون إجابة' : (ok ? 'صح' : 'غلط')) + '</span></div>' +
+          '<p class="bank-q__text">' + esc(q.text) + '</p>' +
+          bankFig(q, i + 1) +
+          bankOpts(q, picked, true) +
+          (q.note ? '<div class="bank-answer"><p class="bank-answer__label">شرح المنصة</p><p class="bank-answer__note">' + esc(q.note) + '</p></div>' : '') +
+        '</article>';
+    }).join("");
+
+    return '' +
+      '<div class="stack">' +
+        '<div class="page-head">' +
+          '<p class="eyebrow">مراجعة</p>' +
+          '<h1 class="page-title">' + esc(ex.name) + '</h1>' +
+          '<p class="page-sub">' + t.right + ' صح · ' + t.wrong + ' غلط · ' + t.skipped + ' بدون إجابة</p>' +
+          '<p class="page-sub page-sub--chip">' + sourceChip() + '</p>' +
+        '</div>' +
+        '<a class="bank-btn" href="#/bank/' + id + '/result">النتيجة</a>' +
+        cards +
+        '<p class="credit">' + esc(SOURCE) + '</p>' +
+      '</div>';
+  }
+
+  function viewExam(id, sub) {
+    if (!window.GEO_BANK) return bankLoading();
+    if (sub === "result") return viewResult(id);
+    if (sub === "review") return viewReview(id);
+    var st = bankState(id);
+    if (st.done) return viewQuestionReview(id, sub);
+    return viewQuiz(id, sub);
+  }
+
   function wireBank() {
-    var btn = appEl.querySelector('[data-reveal]');
-    if (!btn) return;
-    btn.addEventListener("click", function () {
-      var card = appEl.querySelector(".bank-q");
-      var ans = card && card.querySelector(".bank-answer");
-      if (!ans) return;
-      var show = ans.hasAttribute("hidden");
-      if (show) { ans.removeAttribute("hidden"); btn.textContent = "إخفاء الإجابة"; }
-      else { ans.setAttribute("hidden", ""); btn.textContent = "إظهار الإجابة الصحيحة"; }
+    var id = (location.hash || "").replace(/^#\/?/, "").split("/")[1];
+
+    var retry = appEl.querySelector("[data-retry]");
+    if (retry) {
+      retry.addEventListener("click", function () {
+        try { localStorage.removeItem(bankKey(id)); } catch (e) {}
+        location.hash = "#/bank/" + id + "/1";
+        route();
+      });
+      return;
+    }
+
+    var submit = appEl.querySelector("[data-submit]");
+    if (submit) {
+      submit.addEventListener("click", function () {
+        var d = bankExamData(id);
+        if (!d) return;
+        var st = bankState(id);
+        if (bankAnswered(st, d.ex.qs.length) < d.ex.qs.length) return;
+        st.done = new Date().toISOString();
+        bankSave(id, st);
+        location.hash = "#/bank/" + id + "/result";
+      });
+    }
+
+    var rows = appEl.querySelectorAll(".bank-opt[data-opt]");
+    Array.prototype.forEach.call(rows, function (row) {
+      row.addEventListener("click", function () {
+        var d = bankExamData(id);
+        if (!d) return;
+        var st = bankState(id);
+        if (st.done) return;
+        var parts = (location.hash || "").replace(/^#\/?/, "").split("/");
+        var n = parseInt(parts[2] || "1", 10) || 1;
+        if (!st.a) st.a = {};
+        st.a[n - 1] = parseInt(row.getAttribute("data-opt"), 10);
+        bankSave(id, st);
+
+        var all = appEl.querySelectorAll(".bank-opt");
+        Array.prototype.forEach.call(all, function (r) { r.classList.remove("is-picked"); });
+        row.classList.add("is-picked");
+
+        var total = d.ex.qs.length;
+        var answered = bankAnswered(st, total);
+        var bar = appEl.querySelector(".bank-progress__bar span");
+        if (bar) bar.style.width = Math.round(answered / total * 100) + "%";
+        var txt = appEl.querySelector(".bank-progress__text");
+        if (txt) txt.textContent = answered + " / " + total + " اتجاوب";
+        var sb = appEl.querySelector("[data-submit]");
+        if (sb) {
+          var full = answered === total;
+          sb.className = "bank-submit" + (full ? "" : " is-off");
+          sb.textContent = full ? "تسليم الاختبار · " + answered + " / " + total : "لسه فاضل " + (total - answered) + " سؤال";
+        }
+      });
     });
   }
 
