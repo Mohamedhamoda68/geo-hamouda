@@ -418,7 +418,8 @@
     cv.addEventListener("pointermove", function (e) {
       if (!drawing && !erasing) return;
       if (prefs.penOnly && e.pointerType !== "pen") return;
-      var events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+      var events = e.getCoalescedEvents ? e.getCoalescedEvents() : null;
+      if (!events || !events.length) events = [e];
       if (erasing) {
         for (var k = 0; k < events.length; k++) {
           var i = hit(pg, pos(pg, events[k]), 14);
