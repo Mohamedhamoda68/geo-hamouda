@@ -181,6 +181,54 @@
       '</div>';
   }
 
+  function bankSectionByName(name) {
+    var secs = (window.GEO_BANK && window.GEO_BANK.sections) || [];
+    var n = String(name || "").trim();
+    for (var i = 0; i < secs.length; i++) {
+      if (String(secs[i].name).trim() === n) return secs[i];
+    }
+    return null;
+  }
+
+  function bankAppSectionByName(name) {
+    for (var i = 0; i < DATA.sections.length; i++) {
+      if (String(DATA.sections[i].name).trim() === String(name || "").trim()) return i;
+    }
+    return -1;
+  }
+
+  function bankExamRow(e, i) {
+    var st = {};
+    try { st = JSON.parse(localStorage.getItem("geo.bank." + e.id) || "null") || {}; } catch (err) {}
+    var badge = st.done ? '<span class="bank-exam__done">تمت المحاولة</span>' : '';
+    return '' +
+      '<a class="bank-exam" href="#/bank/' + e.id + '/1">' +
+        '<span class="bank-exam__num">' + (i + 1) + '</span>' +
+        '<span class="bank-exam__body">' +
+          '<span class="bank-exam__title">' + esc(e.name) + '</span>' +
+          '<span class="bank-exam__meta">' + e.count + ' سؤال' + badge + '</span>' +
+        '</span>' +
+        '<span class="section-card__chevron">' + ICON_CHEVRON + '</span>' +
+      '</a>';
+  }
+
+  function viewSectionExams(idx) {
+    var s = findSection(idx);
+    if (!s) return "";
+    if (!window.GEO_BANK) {
+      return '<section class="bank-sec"><div class="section-label"><h2>الواجبات والامتحانات</h2></div>' +
+        '<div class="bank-loading"><span class="bank-spin" aria-hidden="true"></span><span>بيتم التحميل…</span></div></section>';
+    }
+    var bsec = bankSectionByName(s.name);
+    if (!bsec || !bsec.exams.length) return "";
+    var rows = bsec.exams.map(bankExamRow).join("");
+    return '' +
+      '<section class="bank-sec">' +
+        '<div class="section-label"><h2>الواجبات والامتحانات</h2><span>' + bsec.exams.length + ' امتحان</span></div>' +
+        '<div class="bank-list">' + rows + '</div>' +
+      '</section>';
+  }
+
   function viewSection(idx) {
     var s = findSection(idx);
     if (!s) return viewNotFound();
@@ -215,6 +263,7 @@
           '<h1 class="page-title">' + esc(s.name) + '</h1>' +
           '<p class="page-sub">' + esc(metaLine(s)) + '</p>' +
         '</div>' +
+        viewSectionExams(idx) +
         '<div class="video-list">' + rows + '</div>' +
       '</div>';
   }
@@ -748,10 +797,11 @@
     } else if (parts[0] === "bank") {
       if (parts[1]) {
         var bh = bankFindExam(parts[1]);
+        var bAppIdx = bh ? bankAppSectionByName(bh.sec.name) : -1;
         html = viewExam(parts[1], parts[2]);
         title = bh ? bh.exam.name + " — " + DATA.app : DATA.app;
-        backHref = "#/bank";
-        backText = "بنك الأسئلة";
+        backHref = bAppIdx >= 0 ? "#/s/" + bAppIdx : "#/";
+        backText = bh ? bh.sec.name : "الأقسام";
       } else {
         html = viewBank();
         title = "بنك الأسئلة — " + DATA.app;
@@ -784,14 +834,22 @@
     setBack(backHref, backText);
     window.scrollTo(0, 0);
 
-    if (parts[0] === "bank") {
-      var needIndex = !window.GEO_BANK;
+    if (parts[0] === "s") {
+      if (!window.GEO_BANK) bankLoad("assets/bank.js?v=20", function () { route(); });
+    } else if (parts[0] === "bank") {
       var bh2 = parts[1] ? bankFindExam(parts[1]) : null;
+      var needIndex = !window.GEO_BANK;
       var needSec = parts[1] && bh2 && !(window.GEO_BANK_SEC && window.GEO_BANK_SEC[bh2.sec.index]);
       if (needIndex || needSec) {
         var after = function () { route(); };
-        if (needIndex) bankLoad("assets/bank.js?v=15", function () { if (needSec || parts[1]) { var h3 = bankFindExam(parts[1]); if (h3) bankLoad("assets/bank-" + h3.sec.index + ".js?v=15", after); else after(); } else after(); });
-        else bankLoad("assets/bank-" + bh2.sec.index + ".js?v=15", after);
+        if (needIndex) {
+          bankLoad("assets/bank.js?v=20", function () {
+            var h3 = parts[1] ? bankFindExam(parts[1]) : null;
+            if (h3) bankLoad("assets/bank-" + h3.sec.index + ".js?v=20", after); else after();
+          });
+        } else {
+          bankLoad("assets/bank-" + bh2.sec.index + ".js?v=20", after);
+        }
       } else {
         wireBank();
       }
