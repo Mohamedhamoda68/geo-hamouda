@@ -1360,3 +1360,230 @@ a { color: inherit; text-decoration: none; }
 .page-sub--chip { margin-top: 4px; }
 
 .bank-exam__done { display: inline-block; margin-inline-start: 8px; padding: 1px 8px; border-radius: 99px; background: var(--brand-soft, rgba(14,90,78,.1)); color: var(--brand); font-size: 11px; font-weight: 800; }
+/* ============================================================
+   الطابع البصري لمنصة جيو ماجد — بنك الأسئلة والأقسام
+   (الألوان والكروت والشارات زي واجهة المنصة، واللون الأساسي للتطبيق زي ما هو)
+   ============================================================ */
+
+:root {
+  --violet:      #7c3aed;
+  --violet-700:  #6d28d9;
+  --violet-800:  #5b21b6;
+  --violet-100:  #ede9fe;
+  --violet-50:   #f5f3ff;
+  --violet-line: #e9e4ff;
+  --bar-video:   #14b8a6;
+  --bar-pdf:     #3b82f6;
+  --bar-hw:      #ec4899;
+  --bar-exam:    #f59e0b;
+}
+
+/* كارت بنك الأسئلة في الرئيسية */
+.bank-cta {
+  border: 0;
+  border-radius: var(--r-lg);
+  background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 55%, #5b21b6 100%);
+  box-shadow: 0 16px 32px -20px rgba(91, 33, 182, .95);
+  color: #fff;
+}
+.bank-cta__icon {
+  background: rgba(255, 255, 255, .18);
+  color: #fff;
+  border-radius: 12px;
+}
+.bank-cta__title { color: #fff; }
+.bank-cta__meta { color: rgba(255, 255, 255, .88); }
+.bank-cta .section-card__chevron { color: #fff; background: rgba(255, 255, 255, .18); }
+
+/* كروت الأقسام */
+.section-card {
+  background: linear-gradient(180deg, #fbfaff 0%, #ffffff 62%);
+  border-color: var(--violet-line);
+}
+.section-card:hover,
+.section-card:focus-visible { border-color: #d9cffb; }
+.section-card__num {
+  background: var(--violet-100);
+  color: var(--violet-800);
+  border-radius: 14px;
+}
+.section-card__chevron {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--violet-50);
+  color: var(--violet);
+}
+
+/* صفوف الامتحانات والواجبات */
+.bank-list { gap: 10px; }
+
+.bank-exam {
+  position: relative;
+  gap: 12px;
+  padding: 12px 14px 15px;
+  border: 1px solid var(--violet-line);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(91, 33, 182, .06);
+  overflow: hidden;
+}
+
+.bank-exam::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--bar-exam);
+}
+
+.bank-exam--hw::after { background: var(--bar-hw); }
+
+.bank-exam__icon {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--violet-50);
+  color: var(--violet-700);
+}
+
+.bank-exam--hw .bank-exam__icon { background: #fdf2f8; color: #db2777; }
+
+.bank-exam__kind {
+  display: inline-block;
+  margin-inline-end: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--violet-100);
+  color: var(--violet-800);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.bank-exam--hw .bank-exam__kind { background: #fce7f3; color: #9d174d; }
+
+.bank-exam__go {
+  flex: 0 0 auto;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--violet);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.bank-exam__done { background: #dcfce7; color: #15803d; }
+
+/* عناوين أقسام البنك */
+.bank-sec > .section-label h2 { color: var(--violet-800); }
+.bank-sec > .section-label span {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--violet-100);
+  color: var(--violet-800);
+}
+
+/* السؤال */
+.bank-q {
+  border-color: var(--violet-line);
+  border-radius: 18px;
+  box-shadow: 0 12px 28px -24px rgba(91, 33, 182, .8);
+}
+
+.bank-q__num { background: var(--violet); border-radius: 12px; }
+.bank-q__of { color: var(--violet-800); }
+
+.bank-progress__bar { height: 10px; background: #eee9ff; }
+.bank-progress__bar span { background: linear-gradient(90deg, #a78bfa, #7c3aed); }
+
+/* الاختيارات */
+.bank-opts {
+  border-collapse: separate;
+  border-spacing: 0 8px;
+  margin-bottom: var(--s2);
+}
+
+.bank-opt td {
+  border: 1px solid var(--violet-line);
+  background: #fff;
+  padding: 12px 10px;
+}
+
+.bank-opt + .bank-opt td { border-top: 1px solid var(--violet-line); }
+.bank-opt td + td { border-inline-start: 0; }
+.bank-opt td:first-child { border-radius: 0 14px 14px 0; }
+.bank-opt td:last-child { border-radius: 14px 0 0 14px; }
+
+.bank-opt__letter {
+  width: 36px;
+  border: 0;
+  background: var(--violet-50);
+  color: var(--violet-800);
+}
+
+.bank-opt.is-picked td { background: var(--violet-50); border-color: var(--violet); }
+.bank-opt.is-picked .bank-opt__letter { background: var(--violet); color: #fff; }
+
+.bank-opt.is-correct td { background: #f0fdf4; border-color: #16a34a; }
+.bank-opt.is-correct .bank-opt__letter { background: #16a34a; color: #fff; }
+
+.bank-opt.is-wrong td { background: #fef2f2; border-color: #dc2626; }
+.bank-opt.is-wrong .bank-opt__letter { background: #dc2626; color: #fff; }
+
+.bank-opt.is-correct .bank-opt__mark { background: #16a34a; color: #fff; }
+.bank-opt.is-wrong .bank-opt__mark { background: #dc2626; color: #fff; }
+
+/* الأزرار */
+.bank-submit,
+.bank-btn { border-radius: 999px; padding: 15px 14px; }
+
+.bank-submit {
+  border: 0;
+  background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+  box-shadow: 0 14px 26px -16px rgba(109, 40, 217, .95);
+}
+
+.bank-submit.is-off {
+  background: #f4f1fe;
+  color: #8b83a8;
+  border: 1px solid var(--violet-line);
+  box-shadow: none;
+}
+
+.bank-btn { border-color: var(--violet-line); color: var(--violet-800); }
+.bank-btn--primary { background: var(--violet); border-color: var(--violet); color: #fff; }
+.bank-nav__btn { border-radius: 999px; }
+
+/* شاشة النتيجة */
+.bank-result {
+  border-color: var(--violet-line);
+  border-radius: 22px;
+  background: radial-gradient(120% 100% at 50% 0%, #ede9fe 0%, #ffffff 72%);
+  padding: var(--s6) var(--s3);
+}
+
+.bank-score__num { font-size: 64px; color: var(--violet-800); }
+
+.bank-score__pct {
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: var(--violet-100);
+  color: var(--violet-800);
+}
+
+.stat { border-color: var(--violet-line); border-radius: 16px; }
+.stat__num { color: var(--violet-800); }
+
+.bank-sec > .section-label span { white-space: nowrap; flex: 0 0 auto; }
+
+.bank-q__of--ok { color: #15803d; }
+.bank-q__of--bad { color: #dc2626; }
+.bank-q__of--none { color: var(--ink-3); }
