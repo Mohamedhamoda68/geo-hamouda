@@ -238,6 +238,8 @@
     menu.appendChild(menuItem("تراجع", undo));
     menu.appendChild(menuItem("إعادة", redo));
     menu.appendChild(menuItem("تكبير الصفحة", function () {
+      var pg = state && state.pages[state.active];
+      if (window.ZOOM && pg && pg.sheet) { window.ZOOM.toggle(pg.sheet); return; }
       prefs.zoom = prefs.zoom >= 2 ? 1 : (prefs.zoom >= 1.5 ? 2 : 1.5);
       savePrefs();
       refresh();
@@ -308,7 +310,7 @@
       pg.canvas.style.pointerEvents = draw ? "auto" : "none";
       pg.canvas.style.touchAction = draw ? "none" : "auto";
       pg.canvas.style.cursor = draw ? (prefs.tool === "eraser" ? "cell" : "crosshair") : "auto";
-      pg.wrap.style.width = (prefs.zoom * 100) + "%";
+      pg.wrap.style.width = "100%";
     });
     syncButtons();
   }
