@@ -1212,10 +1212,10 @@
     window.scrollTo(0, 0);
 
     if (!parts[0]) {
-      if (!window.GEO_BANK) bankLoad("assets/bank.js?v=27", function () { route(); });
+      if (!window.GEO_BANK) bankLoad("assets/bank.js?v=28", function () { route(); });
       else wireHome();
     } else if (parts[0] === "s") {
-      if (!window.GEO_BANK) bankLoad("assets/bank.js?v=27", function () { route(); });
+      if (!window.GEO_BANK) bankLoad("assets/bank.js?v=28", function () { route(); });
     } else if (parts[0] === "bank") {
       var bh2 = parts[1] ? bankFindExam(parts[1]) : null;
       var needIndex = !window.GEO_BANK;
@@ -1223,12 +1223,12 @@
       if (needIndex || needSec) {
         var after = function () { route(); };
         if (needIndex) {
-          bankLoad("assets/bank.js?v=27", function () {
+          bankLoad("assets/bank.js?v=28", function () {
             var h3 = parts[1] ? bankFindExam(parts[1]) : null;
-            if (h3) bankLoad("assets/bank-" + h3.sec.index + ".js?v=26", after); else after();
+            if (h3) bankLoad("assets/bank-" + h3.sec.index + ".js?v=28", after); else after();
           });
         } else {
-          bankLoad("assets/bank-" + bh2.sec.index + ".js?v=26", after);
+          bankLoad("assets/bank-" + bh2.sec.index + ".js?v=28", after);
         }
       } else {
         wireBank();
