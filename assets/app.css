@@ -1587,3 +1587,304 @@ a { color: inherit; text-decoration: none; }
 .bank-q__of--ok { color: #15803d; }
 .bank-q__of--bad { color: #dc2626; }
 .bank-q__of--none { color: var(--ink-3); }
+/* ============================================================
+   نسخة من واجهة منصة جيو ماجد — مقاسات وألوان المنصة نفسها
+   ============================================================ */
+
+:root {
+  --pf-500:   #8b5cf6;
+  --pf-600:   #7c3aed;
+  --pf-700:   #6d28d9;
+  --pf-800:   #5b21b6;
+  --pf-100:   #ede9fe;
+  --pf-50:    #f5f3ff;
+  --pf-row:   #f3f4f6;
+  --pf-track: #d1d5db;
+  --pf-teal:  #14b8a6;
+  --pf-blue:  #3b82f6;
+  --pf-rose:  #f43f5e;
+  --pf-amber: #eab308;
+  --pf-line:  #e5e7eb;
+}
+
+body { background: #f7f5ff; }
+
+.topbar {
+  background: rgba(245, 243, 255, .92);
+  border-bottom: 1px solid var(--pf-line);
+}
+
+.backlink {
+  border-radius: 6px;
+  border-color: transparent;
+  background: var(--pf-600);
+  color: #fff;
+  height: 34px;
+}
+
+.backlink:hover { color: #fff; border-color: var(--pf-700); background: var(--pf-700); }
+
+.eyebrow { color: var(--pf-700); }
+
+/* ---------- صفوف الدروس والامتحانات (زي المنصة) ---------- */
+
+.pf-list { display: flex; flex-direction: column; gap: 8px; }
+
+.pf-item {
+  position: relative;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--pf-row);
+}
+
+.pf-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  text-decoration: none;
+  color: #111827;
+}
+
+.pf-row__icon {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--pf-500);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pf-row__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.45;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.pf-row__btn {
+  flex: 0 0 auto;
+  width: 80px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  background: var(--pf-500);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.pf-bar { display: block; height: 4px; background: var(--pf-track); }
+.pf-bar__fill { display: block; height: 100%; width: 0; background: var(--pf-rose); }
+.pf-item--video .pf-bar__fill { background: var(--pf-teal); }
+.pf-item--pdf .pf-bar__fill { background: var(--pf-blue); }
+.pf-item--hw .pf-bar__fill { background: var(--pf-rose); }
+.pf-item--exam .pf-bar__fill { background: var(--pf-amber); }
+
+/* ---------- كارت القسم الحالي (بنفسجي غامق + انت هنا) ---------- */
+
+.pf-hero {
+  padding: 16px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 60%, #5b21b6 100%);
+  color: #fff;
+  box-shadow: 0 16px 32px -22px rgba(91, 33, 182, .95);
+}
+
+.pf-hero__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pf-hero__pos { font-size: 13px; font-weight: 700; color: rgba(255, 255, 255, .85); }
+
+.pf-hero__here {
+  padding: 3px 10px;
+  border: 1px solid rgba(255, 255, 255, .85);
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.pf-hero__title {
+  margin: 10px 0 4px;
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.5;
+}
+
+.pf-hero__meta { margin: 0; font-size: 13px; color: rgba(255, 255, 255, .88); }
+
+/* ---------- رأس مجموعة في بنك الأسئلة ---------- */
+
+.pf-group { display: block; }
+
+.pf-group__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 16px;
+  margin-bottom: 8px;
+  border: 1px solid var(--pf-line);
+  border-radius: 16px;
+  background: var(--pf-100);
+}
+
+.pf-group__name { font-size: 16px; font-weight: 800; color: #111827; }
+.pf-group__pos { font-size: 13px; font-weight: 700; color: var(--pf-800); white-space: nowrap; }
+
+/* ---------- كروت الأقسام في الرئيسية (لافندر زي المنصة) ---------- */
+
+.section-list { display: flex; flex-direction: column; gap: 12px; }
+
+.pf-sec {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--pf-line);
+  border-radius: 16px;
+  background: var(--pf-100);
+  text-decoration: none;
+  color: #111827;
+}
+
+.pf-sec__body { flex: 1 1 auto; min-width: 0; }
+
+.pf-sec__title {
+  display: block;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.pf-sec__meta { display: block; margin-top: 2px; font-size: 13px; color: #4b5563; }
+
+.pf-sec__pos { flex: 0 0 auto; font-size: 13px; font-weight: 700; color: var(--pf-800); white-space: nowrap; }
+
+.pf-sec__go {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--pf-600);
+  color: #fff;
+}
+
+/* ---------- كارت الإهداء بنفسجي زي بانر المنصة ---------- */
+
+.dedication {
+  border: 0;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 60%, #5b21b6 100%);
+  box-shadow: 0 16px 32px -22px rgba(91, 33, 182, .95);
+}
+
+.dedication__label { background: rgba(255, 255, 255, .18); color: #fff; }
+.dedication__text { color: #fff; }
+.dedication__rule { background: rgba(255, 255, 255, .55); }
+
+/* ---------- كارت بنك الأسئلة ---------- */
+
+.bank-cta { border-radius: 16px; }
+
+
+/* ============ v25: مطابقة حرفية لمقاسات المنصة ============ */
+
+body.route-plain { background: #fff; }
+
+.topbar { background: #f3f4f6; border-bottom: 1px solid #e5e7eb; }
+
+.backlink {
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--pf-700);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+}
+.backlink:hover { background: var(--pf-800); border: 0; color: #fff; }
+
+.pf-h1 {
+  margin: 4px 0 10px;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.35;
+  color: var(--pf-800);
+  text-align: right;
+}
+
+.pf-listhead {
+  margin: 6px 0 2px;
+  font-size: 24px;
+  font-weight: 800;
+  color: #111827;
+  text-align: right;
+}
+
+.pf-hero {
+  position: relative;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--pf-500);
+  box-shadow: 0 4px 6px -1px rgba(0,0,0,.10), 0 2px 4px -2px rgba(0,0,0,.10);
+}
+.pf-hero__dot {
+  position: absolute;
+  inset-inline-start: 10px;
+  top: 8px;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: #ef4444;
+}
+.pf-hero__title { margin: 8px 0 2px; font-size: 16px; font-weight: 700; line-height: 1.6; }
+.pf-hero__meta { font-size: 15px; color: rgba(255,255,255,.9); }
+.pf-hero__pos { font-size: 14px; }
+.pf-hero__here { border-radius: 6px; padding: 2px 8px; font-size: 12px; }
+
+.pf-list { gap: 4px; }
+.pf-row { min-height: 48px; padding: 8px; gap: 8px; }
+.pf-row__title { font-size: 16px; font-weight: 400; line-height: 1.4; }
+.pf-row__btn {
+  width: 80px;
+  height: 30px;
+  padding: 0 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--pf-500);
+  border-radius: 6px;
+  background: var(--pf-500);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+.pf-bar { height: 4px; background: #e5e7eb; }
+
+.section-list { gap: 16px; }
+.pf-sec { border: 0; border-radius: 16px; padding: 16px; gap: 10px; }
+.pf-sec__title { font-size: 16px; font-weight: 700; }
+.pf-sec__meta { margin-top: 0; font-size: 15px; color: #6b7280; }
+.pf-sec__pos { font-size: 14px; color: #4c1d95; }
+.pf-sec__go { width: 32px; height: 32px; background: var(--pf-600); }
+
+.pf-group__head { border: 0; border-radius: 16px; padding: 16px; background: var(--pf-100); }
+.pf-group__name { font-weight: 700; }
+.pf-group__pos { font-size: 14px; }
