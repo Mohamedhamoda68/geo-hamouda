@@ -229,6 +229,9 @@
   var ICON_ASK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.3 2.4c-.6.2-.9.8-.9 1.4v.3"/><path d="M12 17h.01"/></svg>';
   var ICON_DOWNLOAD = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19h14"/></svg>';
 
+  var ICON_UP = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>';
+  var ICON_CHECK = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>';
+
   function esc(s) {
     return String(s == null ? "" : s)
       .replace(/&/g, "&amp;")
@@ -354,47 +357,146 @@
     });
 
     var totals = courseTotals();
+    var exams = 0;
+    DATA.sections.forEach(function (s) {
+      var b = bankSectionByName(s.name);
+      if (b) exams += b.exams.length;
+    });
+
+    /* السكشن الحالي مفتوح، بنفس شكل المنصة */
+    var cur = DATA.sections[0];
+    var curRows = "";
+    if (cur) {
+      var b0 = bankSectionByName(cur.name);
+      var ent = [];
+      cur.items.forEach(function (it, i) {
+        var isV = it.type === "video";
+        ent.push({
+          o: typeof it.o === "number" ? it.o : 9000 + i,
+          html: pfRow({
+            kind: isV ? "video" : "pdf",
+            href: itemHref(it),
+            title: isV ? it.title : it.name,
+            btn: isV ? "مشاهدة" : "فتح",
+            icon: isV ? ICON_PLAY : ICON_PDF,
+            pct: itemPct(0, it)
+          })
+        });
+      });
+      if (b0) b0.exams.forEach(function (e, i) {
+        var hw = bankExamKind(e) === "hw";
+        ent.push({
+          o: typeof e.o === "number" ? e.o : 9000 + i,
+          html: pfRow({
+            kind: hw ? "hw" : "exam",
+            href: "#/bank/" + e.id + "/1",
+            title: e.name,
+            btn: hw ? "فتح الواجب" : "أمتحن",
+            icon: hw ? ICON_PEN : ICON_ASK,
+            pct: bankPct(e)
+          })
+        });
+      });
+      ent.sort(function (a, b) { return a.o - b.o; });
+      curRows = ent.map(function (x) { return x.html; }).join("");
+    }
+
     var cards = DATA.sections.map(function (s, i) {
+      if (i === 0) return "";
       return '' +
-        '<a class="pf-sec" href="#/s/' + i + '">' +
-          '<span class="pf-sec__body">' +
-            '<span class="pf-sec__title">' + esc(s.name) + '</span>' +
-            '<span class="pf-sec__meta">' + esc(metaLine(s)) + '</span>' +
+        '<a class="home-sec" href="#/s/' + i + '">' +
+          '<span class="home-sec__body">' +
+            '<span class="home-sec__name">' + esc(s.name) + '</span>' +
+            '<span class="home-sec__meta">' + esc(metaLine(s)) + '</span>' +
           '</span>' +
-          '<span class="pf-sec__pos">(' + (totals.starts[i] || 1) + '/' + totals.total + ')</span>' +
-          '<span class="pf-sec__go">' + ICON_CHEVRON + '</span>' +
+          '<span class="home-sec__pos">(' + (totals.starts[i] || 1) + '/' + totals.total + ')</span>' +
+          '<span class="home-sec__chev">' + ICON_UP + '</span>' +
         '</a>';
     }).join("");
 
-    return '' +
-      '<div class="stack">' +
-        '<div class="page-head">' +
-          '<p class="eyebrow">مرحبًا بك</p>' +
-          '<h1 class="page-title">' + esc(DATA.app) + '</h1>' +
-          '<p class="page-sub">كل المحاضرات وأوراق الأسئلة في مكان واحد، بنفس ترتيب الأقسام.</p>' +
-        '</div>' +
-        '<section class="dedication" aria-label="الإهداء">' +
-          '<span class="dedication__label">إهداء</span>' +
-          '<p class="dedication__text">' + esc(DATA.dedication) + '</p>' +
-          '<div class="dedication__rule" aria-hidden="true"></div>' +
-        '</section>' +
-        '<div class="stats stats--3">' +
-          '<div class="stat"><span class="stat__num">' + DATA.sections.length + '</span><span class="stat__label">أقسام</span></div>' +
-          '<div class="stat"><span class="stat__num">' + totalV + '</span><span class="stat__label">فيديو</span></div>' +
-          '<div class="stat"><span class="stat__num">' + totalP + '</span><span class="stat__label">ورقة PDF</span></div>' +
-        '</div>' +
-        '<a class="bank-cta" href="#/bank">' +
-          '<span class="bank-cta__icon">' + ICON_PDF + '</span>' +
-          '<span class="bank-cta__body">' +
-            '<span class="bank-cta__title">بنك الأسئلة</span>' +
-            '<span class="bank-cta__meta">كل سؤال في صفحة · الإجابة وشرح المنصة</span>' +
+    var inc = [
+      totalV + " فيديو شرح كامل",
+      totalP + " أوراق PDF بملاحظات المحاضرات",
+      exams + " امتحان وواجب في بنك الأسئلة",
+      "قلم للتعليق والكتابة على صفحات PDF"
+    ];
+    var incMore = [
+      "كل سؤال في صفحة لوحده مع شرح المنصة",
+      "الترتيب زي المنصة بالظبط"
+    ];
+
+    function incRow(txt, extra) {
+      return '<li class="home-inc__row' + (extra ? ' home-inc__row--extra" hidden' : '"') + '>' +
+          '<span class="home-inc__check">' + ICON_CHECK + '</span>' +
+          '<span class="home-inc__txt">' + esc(txt) + '</span>' +
+        '</li>';
+    }
+
+    var curTop = cur ? '' +
+      '<div class="home-sec home-sec--open">' +
+        '<a class="home-sec__top" href="#/s/0">' +
+          '<span class="home-sec__body">' +
+            '<span class="home-sec__name">' + esc(cur.name) + '</span>' +
+            '<span class="home-sec__meta">' + esc(metaLine(cur)) + '</span>' +
           '</span>' +
-          '<span class="section-card__chevron">' + ICON_CHEVRON + '</span>' +
+          '<span class="home-sec__pos">(' + (totals.starts[0] || 1) + '/' + totals.total + ')</span>' +
+          '<span class="home-sec__chev">' + ICON_UP + '</span>' +
         '</a>' +
-        '<div class="section-label"><h2>الأقسام</h2><span>' + DATA.sections.length + ' أقسام</span></div>' +
-        '<div class="section-list">' + cards + '</div>' +
-        '<p class="credit">' + esc(SOURCE) + '</p>' +
+        '<div class="home-sec__items">' + curRows + '</div>' +
+      '</div>' : "";
+
+    return '' +
+      '<div class="home">' +
+        '<section class="home-hero">' +
+          '<h1 class="home-hero__title">' + esc(DATA.app) + '</h1>' +
+          '<p class="home-hero__body">' + esc(DATA.dedication) + '</p>' +
+          '<a class="home-cover" href="#/s/0" aria-label="ابدأ الكورس">' +
+            (window.GEO_COVER
+              ? '<img src="' + window.GEO_COVER + '" alt="' + esc(DATA.app) + '" decoding="async">'
+              : '<span class="home-cover__ph">' +
+                  '<span class="home-cover__ph-name">' + esc(DATA.app) + '</span>' +
+                  '<span class="home-cover__ph-sub">أحياء · جيولوجيا</span>' +
+                '</span>') +
+          '</a>' +
+        '</section>' +
+        '<div class="home-body">' +
+          '<div class="home-cta">' +
+            '<a class="home-start" href="#/s/0">أبدأ الكورس</a>' +
+            '<p class="home-sub">انت مشترك بهذا الكورس !</p>' +
+          '</div>' +
+          '<div class="home-inc">' +
+            '<h3 class="home-inc__head">الدروس:</h3>' +
+            '<ul class="home-inc__list">' +
+              inc.map(function (t) { return incRow(t, false); }).join("") +
+              incMore.map(function (t) { return incRow(t, true); }).join("") +
+            '</ul>' +
+            '<button class="home-more" type="button" id="home-more">عرض المزيد</button>' +
+          '</div>' +
+          '<h2 class="home-h">الدروس</h2>' +
+          '<div class="home-secs">' + curTop + cards + '</div>' +
+          '<a class="bank-cta" href="#/bank">' +
+            '<span class="bank-cta__icon">' + ICON_PDF + '</span>' +
+            '<span class="bank-cta__body">' +
+              '<span class="bank-cta__title">بنك الأسئلة</span>' +
+              '<span class="bank-cta__meta">كل سؤال في صفحة · الإجابة وشرح المنصة</span>' +
+            '</span>' +
+            '<span class="section-card__chevron">' + ICON_CHEVRON + '</span>' +
+          '</a>' +
+          '<p class="credit">' + esc(SOURCE) + '</p>' +
+        '</div>' +
       '</div>';
+  }
+
+  function wireHome() {
+    var btn = document.getElementById("home-more");
+    if (!btn || btn.__wired) return;
+    btn.__wired = true;
+    btn.addEventListener("click", function () {
+      var extras = document.querySelectorAll(".home-inc__row--extra");
+      var open = extras.length && !extras[0].hidden;
+      Array.prototype.forEach.call(extras, function (el) { el.hidden = open; });
+      btn.textContent = open ? "عرض المزيد" : "عرض أقل";
+    });
   }
 
   function bankSectionByName(name) {
@@ -412,6 +514,18 @@
     }
     return -1;
   }
+
+  function seenKey(i, it) {
+    return "geo.seen." + i + "." + (it.type === "video" ? it.id : it.slug);
+  }
+  function isSeen(i, it) {
+    try { return localStorage.getItem(seenKey(i, it)) === "1"; } catch (e) { return false; }
+  }
+  function markSeen(i, it) {
+    if (!it) return;
+    try { localStorage.setItem(seenKey(i, it), "1"); } catch (e) {}
+  }
+  function itemPct(i, it) { return isSeen(i, it) ? 100 : 0; }
 
   function courseTotals() {
     var total = 0, starts = [];
@@ -485,7 +599,7 @@
           title: isVideo ? it.title : it.name,
           btn: isVideo ? "مشاهدة" : "فتح",
           icon: isVideo ? ICON_PLAY : ICON_PDF,
-          pct: 0
+          pct: itemPct(idx, it)
         })
       });
     });
@@ -534,6 +648,7 @@
   function viewVideo(id) {
     var hit = findItem("video", id);
     if (!hit) return viewNotFound();
+    markSeen(hit.index, hit.item);
 
     var v = hit.item;
     var back = "#/s/" + hit.index;
@@ -578,6 +693,8 @@
   }
 
   function viewPdf(slug) {
+    var seenHit = findItem("pdf", slug);
+    if (seenHit) markSeen(seenHit.index, seenHit.item);
     var hit = findItem("pdf", slug);
     if (!hit) return viewNotFound();
 
@@ -1089,12 +1206,16 @@
     appEl.classList.add("route-enter");
 
     document.body.classList.toggle("route-plain", !parts[0] || parts[0] === "s" || (parts[0] === "bank" && !parts[1]));
+    document.body.classList.toggle("route-home", !parts[0]);
     document.title = title;
     setBack(backHref, backText);
     window.scrollTo(0, 0);
 
-    if (parts[0] === "s") {
-      if (!window.GEO_BANK) bankLoad("assets/bank.js?v=26", function () { route(); });
+    if (!parts[0]) {
+      if (!window.GEO_BANK) bankLoad("assets/bank.js?v=27", function () { route(); });
+      else wireHome();
+    } else if (parts[0] === "s") {
+      if (!window.GEO_BANK) bankLoad("assets/bank.js?v=27", function () { route(); });
     } else if (parts[0] === "bank") {
       var bh2 = parts[1] ? bankFindExam(parts[1]) : null;
       var needIndex = !window.GEO_BANK;
@@ -1102,7 +1223,7 @@
       if (needIndex || needSec) {
         var after = function () { route(); };
         if (needIndex) {
-          bankLoad("assets/bank.js?v=26", function () {
+          bankLoad("assets/bank.js?v=27", function () {
             var h3 = parts[1] ? bankFindExam(parts[1]) : null;
             if (h3) bankLoad("assets/bank-" + h3.sec.index + ".js?v=26", after); else after();
           });
