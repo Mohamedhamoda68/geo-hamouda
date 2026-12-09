@@ -1888,3 +1888,26 @@ body.route-plain { background: #fff; }
 .pf-group__head { border: 0; border-radius: 16px; padding: 16px; background: var(--pf-100); }
 .pf-group__name { font-weight: 700; }
 .pf-group__pos { font-size: 14px; }
+
+/* ---------- عارض الصفحات: ملاءمة العرض + تكبير بإصبعين + سحب ---------- */
+
+.sheet { overflow: hidden; }
+
+.zoomport {
+  position: relative;
+  overflow: hidden;
+  background: var(--surface-2);
+  touch-action: pan-y;
+}
+
+.zoomport > .ink {
+  transform-origin: 0 0;
+  will-change: transform;
+  transition: transform .16s cubic-bezier(.2,.7,.3,1);
+}
+
+.zoomport.is-dragging > .ink { transition: none; }
+.zoomport.is-zoomed { touch-action: none; }
+.zoomport.is-zoomed > .ink img { image-rendering: auto; }
+.zoomport > .ink img { -webkit-user-drag: none; }
+
