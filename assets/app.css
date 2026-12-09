@@ -1358,3 +1358,5 @@ a { color: inherit; text-decoration: none; }
 .bank-q--review { margin-bottom: var(--s2); }
 
 .page-sub--chip { margin-top: 4px; }
+
+.bank-exam__done { display: inline-block; margin-inline-start: 8px; padding: 1px 8px; border-radius: 99px; background: var(--brand-soft, rgba(14,90,78,.1)); color: var(--brand); font-size: 11px; font-weight: 800; }
