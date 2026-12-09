@@ -12,6 +12,8 @@
   var ICON_CHEVRON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
   var ICON_CLOCK = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/></svg>';
   var ICON_PDF = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7z"/><path d="M14 3v4h4"/><path d="M9 13h6"/><path d="M9 17h4"/></svg>';
+  var ICON_PEN = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4.5-1 9-9a2.1 2.1 0 0 0-3-3l-9 9z"/><path d="M13.5 5.5l3 3"/></svg>';
+  var ICON_ASK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.3 2.4c-.6.2-.9.8-.9 1.4v.3"/><path d="M12 17h.01"/></svg>';
   var ICON_DOWNLOAD = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19h14"/></svg>';
 
   function esc(s) {
@@ -197,18 +199,23 @@
     return -1;
   }
 
+  function bankExamKind(e) {
+    return /^\s*واجب/.test(e.name || "") ? "hw" : "exam";
+  }
+
   function bankExamRow(e, i) {
     var st = {};
     try { st = JSON.parse(localStorage.getItem("geo.bank." + e.id) || "null") || {}; } catch (err) {}
+    var kind = bankExamKind(e);
     var badge = st.done ? '<span class="bank-exam__done">تمت المحاولة</span>' : '';
     return '' +
-      '<a class="bank-exam" href="#/bank/' + e.id + '/1">' +
-        '<span class="bank-exam__num">' + (i + 1) + '</span>' +
+      '<a class="bank-exam bank-exam--' + kind + '" href="#/bank/' + e.id + '/1">' +
+        '<span class="bank-exam__icon">' + (kind === "hw" ? ICON_PEN : ICON_ASK) + '</span>' +
         '<span class="bank-exam__body">' +
           '<span class="bank-exam__title">' + esc(e.name) + '</span>' +
-          '<span class="bank-exam__meta">' + e.count + ' سؤال' + badge + '</span>' +
+          '<span class="bank-exam__meta"><span class="bank-exam__kind">' + (kind === "hw" ? "واجب" : "امتحان") + '</span>' + e.count + ' سؤال' + badge + '</span>' +
         '</span>' +
-        '<span class="section-card__chevron">' + ICON_CHEVRON + '</span>' +
+        '<span class="bank-exam__go">' + (kind === "hw" ? "فتح الواجب" : "أمتحن") + '</span>' +
       '</a>';
   }
 
@@ -449,15 +456,7 @@
       totalExams += s.exams.length;
       var rows = s.exams.map(function (e, i) {
         totalQ += e.count;
-        return '' +
-          '<a class="bank-exam" href="#/bank/' + e.id + '/1">' +
-            '<span class="bank-exam__num">' + (i + 1) + '</span>' +
-            '<span class="bank-exam__body">' +
-              '<span class="bank-exam__title">' + esc(e.name) + '</span>' +
-              '<span class="bank-exam__meta">' + e.count + ' سؤال</span>' +
-            '</span>' +
-            '<span class="section-card__chevron">' + ICON_CHEVRON + '</span>' +
-          '</a>';
+        return bankExamRow(e, i);
       }).join("");
       return '' +
         '<section class="bank-sec">' +
@@ -623,7 +622,7 @@
         '</div>' +
         '<article class="bank-q">' +
           '<div class="bank-q__head"><span class="bank-q__num">' + n + '</span>' +
-            '<span class="bank-q__of">' + (picked == null ? 'بدون إجابة' : (ok ? 'إجابة صحيحة' : 'إجابة غلط')) + '</span></div>' +
+            '<span class="bank-q__of ' + (picked == null ? 'bank-q__of--none' : (ok ? 'bank-q__of--ok' : 'bank-q__of--bad')) + '">' + (picked == null ? 'بدون إجابة' : (ok ? 'إجابة صحيحة' : 'إجابة غلط')) + '</span></div>' +
           '<p class="bank-q__text">' + esc(q.text) + '</p>' +
           bankFig(q, n) +
           bankOpts(q, picked, true) +
@@ -681,7 +680,7 @@
       return '' +
         '<article class="bank-q bank-q--review">' +
           '<div class="bank-q__head"><span class="bank-q__num">' + (i + 1) + '</span>' +
-            '<span class="bank-q__of">' + (picked == null ? 'بدون إجابة' : (ok ? 'صح' : 'غلط')) + '</span></div>' +
+            '<span class="bank-q__of ' + (picked == null ? 'bank-q__of--none' : (ok ? 'bank-q__of--ok' : 'bank-q__of--bad')) + '">' + (picked == null ? 'بدون إجابة' : (ok ? 'صح' : 'غلط')) + '</span></div>' +
           '<p class="bank-q__text">' + esc(q.text) + '</p>' +
           bankFig(q, i + 1) +
           bankOpts(q, picked, true) +
@@ -830,7 +829,7 @@
     window.scrollTo(0, 0);
 
     if (parts[0] === "s") {
-      if (!window.GEO_BANK) bankLoad("assets/bank.js?v=21", function () { route(); });
+      if (!window.GEO_BANK) bankLoad("assets/bank.js?v=24", function () { route(); });
     } else if (parts[0] === "bank") {
       var bh2 = parts[1] ? bankFindExam(parts[1]) : null;
       var needIndex = !window.GEO_BANK;
@@ -838,12 +837,12 @@
       if (needIndex || needSec) {
         var after = function () { route(); };
         if (needIndex) {
-          bankLoad("assets/bank.js?v=21", function () {
+          bankLoad("assets/bank.js?v=24", function () {
             var h3 = parts[1] ? bankFindExam(parts[1]) : null;
-            if (h3) bankLoad("assets/bank-" + h3.sec.index + ".js?v=21", after); else after();
+            if (h3) bankLoad("assets/bank-" + h3.sec.index + ".js?v=24", after); else after();
           });
         } else {
-          bankLoad("assets/bank-" + bh2.sec.index + ".js?v=21", after);
+          bankLoad("assets/bank-" + bh2.sec.index + ".js?v=24", after);
         }
       } else {
         wireBank();
