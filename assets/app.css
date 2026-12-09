@@ -2250,3 +2250,9 @@ body.route-home .app { padding: 0; max-width: none; }
 }
 
 .site-foot__col a:hover { color: #6d28d9; }
+
+/* ---------- الهيدر: اسم القسم الطويل ميكسرش الشريط ---------- */
+.topbar__inner .brand { flex: 0 0 auto; }
+.backlink { min-width: 0; max-width: 60%; }
+.backlink > svg { flex: 0 0 auto; }
+.backlink #back-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
