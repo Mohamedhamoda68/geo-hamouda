@@ -207,7 +207,7 @@
           '<div class="stat"><span class="stat__num">' + totalQ + '</span><span class="stat__label">سؤال</span></div>' +
         '</div>' +
         blocks +
-        '<p class="credit">' + esc(SOURCE) + '</p>' +
+        creditLine() +
       '</div>';
   }
 
@@ -218,7 +218,7 @@
   var appEl = document.getElementById("app");
   var backEl = document.getElementById("back");
   var backLabel = document.getElementById("back-label");
-  var SOURCE = DATA.source || "من منصة جيو ماجد";
+  var SOURCE = DATA.source || "";
 
   var ICON_PLAY = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 5.2v13.6L19 12z"/></svg>';
   var ICON_LINK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-8.5 8.5"/><path d="M18.5 14.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6.5a1 1 0 0 1 1-1h4.5"/></svg>';
@@ -333,7 +333,11 @@
   }
 
   function sourceChip() {
-    return '<span class="chip">' + esc(SOURCE) + '</span>';
+    return SOURCE ? '<span class="chip">' + esc(SOURCE) + '</span>' : "";
+  }
+
+  function creditLine() {
+    return SOURCE ? '<p class="credit">' + esc(SOURCE) + '</p>' : "";
   }
 
   function itemHref(it) {
@@ -482,7 +486,7 @@
             '</span>' +
             '<span class="section-card__chevron">' + ICON_CHEVRON + '</span>' +
           '</a>' +
-          '<p class="credit">' + esc(SOURCE) + '</p>' +
+          creditLine() +
         '</div>' +
       '</div>';
   }
@@ -641,7 +645,7 @@
           '<p class="pf-hero__meta">' + esc(meta) + '</p>' +
         '</section>' +
         '<div class="pf-list">' + rows + '</div>' +
-        '<p class="credit">' + esc(SOURCE) + '</p>' +
+        creditLine() +
       '</div>';
   }
 
@@ -736,7 +740,7 @@
             '<span>·</span><span>' + esc(hit.section.name) + '</span>' + sourceChip() + '</div>' +
         '</div>' +
         '<div class="credit-card">' +
-          '<p><strong>' + esc(SOURCE) + '</strong></p>' +
+          (SOURCE ? '<p><strong>' + esc(SOURCE) + '</strong></p>' : '') +
           (isEssay
             ? '<p>دي ورقة أسئلة مقالية. اكتب أو ارسم على الصفحة نفسها بالقلم أو بإيدك، والشغل بيتحفظ لوحده.</p>' +
               '<p class="credit-card__note">بدون مفتاح إجابة — الملف نسخة طلبة.</p>'
@@ -858,7 +862,7 @@
           '<div class="stat"><span class="stat__num">' + totalQ + '</span><span class="stat__label">سؤال</span></div>' +
         '</div>' +
         blocks +
-        '<p class="credit">' + esc(SOURCE) + '</p>' +
+        creditLine() +
       '</div>';
   }
 
@@ -977,7 +981,7 @@
         '</article>' +
         bankNav(id, n, total) +
         '<button type="button" class="' + submitCls + '" data-submit="1">' + submitLabel + '</button>' +
-        '<p class="credit">' + esc(SOURCE) + '</p>' +
+        creditLine() +
       '</div>';
   }
 
@@ -1010,7 +1014,7 @@
         '</article>' +
         bankNav(id, n, total) +
         '<a class="bank-btn" href="#/bank/' + id + '/review">كل المراجعة</a>' +
-        '<p class="credit">' + esc(SOURCE) + '</p>' +
+        creditLine() +
       '</div>';
   }
 
@@ -1029,7 +1033,7 @@
           '<p class="eyebrow">النتيجة</p>' +
           '<h1 class="page-title">' + esc(ex.name) + '</h1>' +
           '<p class="page-sub">' + esc(d.hit.sec.name) + '</p>' +
-          '<p class="page-sub page-sub--chip">' + sourceChip() + '</p>' +
+          (SOURCE ? '<p class="page-sub page-sub--chip">' + sourceChip() + '</p>' : '') +
         '</div>' +
         '<div class="bank-result">' +
           '<div class="bank-score"><span class="bank-score__num">' + t.right + '</span><span class="bank-score__of">/ ' + t.total + '</span></div>' +
@@ -1042,7 +1046,7 @@
         '</div>' +
         '<a class="bank-btn bank-btn--primary" href="#/bank/' + id + '/review">مراجعة الإجابات</a>' +
         '<button type="button" class="bank-btn" data-retry="1">إعادة الاختبار</button>' +
-        '<p class="credit">' + esc(SOURCE) + '</p>' +
+        creditLine() +
       '</div>';
   }
 
@@ -1074,11 +1078,11 @@
           '<p class="eyebrow">مراجعة</p>' +
           '<h1 class="page-title">' + esc(ex.name) + '</h1>' +
           '<p class="page-sub">' + t.right + ' صح · ' + t.wrong + ' غلط · ' + t.skipped + ' بدون إجابة</p>' +
-          '<p class="page-sub page-sub--chip">' + sourceChip() + '</p>' +
+          (SOURCE ? '<p class="page-sub page-sub--chip">' + sourceChip() + '</p>' : '') +
         '</div>' +
         '<a class="bank-btn" href="#/bank/' + id + '/result">النتيجة</a>' +
         cards +
-        '<p class="credit">' + esc(SOURCE) + '</p>' +
+        creditLine() +
       '</div>';
   }
 
@@ -1212,10 +1216,10 @@
     window.scrollTo(0, 0);
 
     if (!parts[0]) {
-      if (!window.GEO_BANK) bankLoad("assets/bank.js?v=28", function () { route(); });
+      if (!window.GEO_BANK) bankLoad("assets/bank.js?v=29", function () { route(); });
       else wireHome();
     } else if (parts[0] === "s") {
-      if (!window.GEO_BANK) bankLoad("assets/bank.js?v=28", function () { route(); });
+      if (!window.GEO_BANK) bankLoad("assets/bank.js?v=29", function () { route(); });
     } else if (parts[0] === "bank") {
       var bh2 = parts[1] ? bankFindExam(parts[1]) : null;
       var needIndex = !window.GEO_BANK;
@@ -1223,12 +1227,12 @@
       if (needIndex || needSec) {
         var after = function () { route(); };
         if (needIndex) {
-          bankLoad("assets/bank.js?v=28", function () {
+          bankLoad("assets/bank.js?v=29", function () {
             var h3 = parts[1] ? bankFindExam(parts[1]) : null;
-            if (h3) bankLoad("assets/bank-" + h3.sec.index + ".js?v=28", after); else after();
+            if (h3) bankLoad("assets/bank-" + h3.sec.index + ".js?v=29", after); else after();
           });
         } else {
-          bankLoad("assets/bank-" + bh2.sec.index + ".js?v=28", after);
+          bankLoad("assets/bank-" + bh2.sec.index + ".js?v=29", after);
         }
       } else {
         wireBank();
