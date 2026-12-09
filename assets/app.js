@@ -212,49 +212,45 @@
       '</a>';
   }
 
-  function viewSectionExams(idx) {
-    var s = findSection(idx);
-    if (!s) return "";
-    if (!window.GEO_BANK) {
-      return '<section class="bank-sec"><div class="section-label"><h2>الواجبات والامتحانات</h2></div>' +
-        '<div class="bank-loading"><span class="bank-spin" aria-hidden="true"></span><span>بيتم التحميل…</span></div></section>';
+  function sectionItemCard(it) {
+    if (it.type === "video") {
+      return '' +
+        '<article class="video-card">' +
+          '<h3 class="video-card__title">' + esc(it.title) + '</h3>' +
+          '<div class="video-card__meta">' + ICON_CLOCK + '<span>' + esc(fmtDur(it.sec)) + '</span>' + sourceChip() + '</div>' +
+          '<div class="video-card__actions">' +
+            '<a class="btn btn--primary" href="' + itemHref(it) + '">' + ICON_PLAY + '<span>العرض في التطبيق</span></a>' +
+            '<a class="btn btn--ghost" href="' + watchUrl(it.id) + '" target="_blank" rel="noopener noreferrer">' + ICON_LINK + '<span>العرض في يوتيوب</span></a>' +
+          '</div>' +
+        '</article>';
     }
-    var bsec = bankSectionByName(s.name);
-    if (!bsec || !bsec.exams.length) return "";
-    var rows = bsec.exams.map(bankExamRow).join("");
     return '' +
-      '<section class="bank-sec">' +
-        '<div class="section-label"><h2>الواجبات والامتحانات</h2><span>' + bsec.exams.length + ' امتحان</span></div>' +
-        '<div class="bank-list">' + rows + '</div>' +
-      '</section>';
+      '<article class="video-card video-card--pdf">' +
+        '<h3 class="video-card__title">' + esc(it.name) + '</h3>' +
+        '<p class="video-card__file">' + esc(it.file) + '</p>' +
+        '<div class="video-card__meta">' + ICON_PDF + '<span>' + esc(kindLabel(it)) + '</span><span>·</span><span>' + it.pages + ' صفحة</span>' + sourceChip() + '</div>' +
+        '<div class="video-card__actions">' +
+          '<a class="btn btn--primary" href="' + itemHref(it) + '">' + ICON_PDF + '<span>العرض في التطبيق</span></a>' +
+        '</div>' +
+      '</article>';
   }
 
   function viewSection(idx) {
     var s = findSection(idx);
     if (!s) return viewNotFound();
 
-    var rows = s.items.map(function (it) {
-      if (it.type === "video") {
-        return '' +
-          '<article class="video-card">' +
-            '<h3 class="video-card__title">' + esc(it.title) + '</h3>' +
-            '<div class="video-card__meta">' + ICON_CLOCK + '<span>' + esc(fmtDur(it.sec)) + '</span>' + sourceChip() + '</div>' +
-            '<div class="video-card__actions">' +
-              '<a class="btn btn--primary" href="' + itemHref(it) + '">' + ICON_PLAY + '<span>العرض في التطبيق</span></a>' +
-              '<a class="btn btn--ghost" href="' + watchUrl(it.id) + '" target="_blank" rel="noopener noreferrer">' + ICON_LINK + '<span>العرض في يوتيوب</span></a>' +
-            '</div>' +
-          '</article>';
-      }
-      return '' +
-        '<article class="video-card video-card--pdf">' +
-          '<h3 class="video-card__title">' + esc(it.name) + '</h3>' +
-          '<p class="video-card__file">' + esc(it.file) + '</p>' +
-          '<div class="video-card__meta">' + ICON_PDF + '<span>' + esc(kindLabel(it)) + '</span><span>·</span><span>' + it.pages + ' صفحة</span>' + sourceChip() + '</div>' +
-          '<div class="video-card__actions">' +
-            '<a class="btn btn--primary" href="' + itemHref(it) + '">' + ICON_PDF + '<span>العرض في التطبيق</span></a>' +
-          '</div>' +
-        '</article>';
-    }).join("");
+    var bsec = bankSectionByName(s.name);
+    var entries = [];
+    s.items.forEach(function (it, i) {
+      entries.push({ o: typeof it.o === "number" ? it.o : 9000 + i, card: sectionItemCard(it) });
+    });
+    if (bsec) {
+      bsec.exams.forEach(function (e, i) {
+        entries.push({ o: typeof e.o === "number" ? e.o : 9000 + i, card: bankExamRow(e, i) });
+      });
+    }
+    entries.sort(function (a, b) { return a.o - b.o; });
+    var rows = entries.map(function (en) { return en.card; }).join("");
 
     return '' +
       '<div class="stack">' +
@@ -263,7 +259,6 @@
           '<h1 class="page-title">' + esc(s.name) + '</h1>' +
           '<p class="page-sub">' + esc(metaLine(s)) + '</p>' +
         '</div>' +
-        viewSectionExams(idx) +
         '<div class="video-list">' + rows + '</div>' +
       '</div>';
   }
@@ -835,7 +830,7 @@
     window.scrollTo(0, 0);
 
     if (parts[0] === "s") {
-      if (!window.GEO_BANK) bankLoad("assets/bank.js?v=20", function () { route(); });
+      if (!window.GEO_BANK) bankLoad("assets/bank.js?v=21", function () { route(); });
     } else if (parts[0] === "bank") {
       var bh2 = parts[1] ? bankFindExam(parts[1]) : null;
       var needIndex = !window.GEO_BANK;
@@ -843,12 +838,12 @@
       if (needIndex || needSec) {
         var after = function () { route(); };
         if (needIndex) {
-          bankLoad("assets/bank.js?v=20", function () {
+          bankLoad("assets/bank.js?v=21", function () {
             var h3 = parts[1] ? bankFindExam(parts[1]) : null;
-            if (h3) bankLoad("assets/bank-" + h3.sec.index + ".js?v=20", after); else after();
+            if (h3) bankLoad("assets/bank-" + h3.sec.index + ".js?v=21", after); else after();
           });
         } else {
-          bankLoad("assets/bank-" + bh2.sec.index + ".js?v=20", after);
+          bankLoad("assets/bank-" + bh2.sec.index + ".js?v=21", after);
         }
       } else {
         wireBank();
