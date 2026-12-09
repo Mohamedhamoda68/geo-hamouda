@@ -1,3 +1,167 @@
+/* ---------- عارض الصفحات: ملاءمة العرض + تكبير بإصبعين + سحب ---------- */
+(function () {
+  var MAX = 4;
+
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+
+  function Viewer(port) {
+    var stage = port.querySelector(".ink") || port.firstElementChild;
+    if (!stage) return null;
+
+    var s = 1, tx = 0, ty = 0;
+
+    function apply() {
+      stage.style.transform = "translate3d(" + tx + "px," + ty + "px,0) scale(" + s + ")";
+      port.classList.toggle("is-zoomed", s > 1.01);
+    }
+    function limits() {
+      var pw = port.clientWidth, ph = port.clientHeight;
+      var w = stage.offsetWidth, h = stage.offsetHeight;
+      return { minX: Math.min(0, pw - w * s), minY: Math.min(0, ph - h * s) };
+    }
+    function settle() {
+      var l = limits();
+      tx = clamp(tx, l.minX, 0);
+      ty = clamp(ty, l.minY, 0);
+    }
+    function scaleTo(ns, ax, ay) {
+      ns = clamp(ns, 1, MAX);
+      if (typeof ax === "number") {
+        var k = ns / s;
+        tx = ax - k * (ax - tx);
+        ty = ay - k * (ay - ty);
+      }
+      s = ns;
+      if (s <= 1.001) { s = 1; tx = 0; ty = 0; }
+      settle();
+      apply();
+    }
+    function local(x, y) {
+      var r = port.getBoundingClientRect();
+      return { x: x - r.left, y: y - r.top };
+    }
+    function toFit() {
+      s = 1; tx = 0; ty = 0;
+      apply();
+    }
+
+    var t0 = null, lastTap = 0;
+
+    function editing() {
+      var cv = port.querySelector(".ink__canvas");
+      return !!cv && getComputedStyle(cv).pointerEvents !== "none";
+    }
+
+    port.addEventListener("touchstart", function (e) {
+      if (editing()) return;
+      if (e.touches.length === 2) {
+        var a = e.touches[0], b = e.touches[1];
+        t0 = {
+          d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1,
+          s: s,
+          m: local((a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2)
+        };
+        port.classList.add("is-dragging");
+      } else if (e.touches.length === 1 && s > 1.01) {
+        t0 = { x: e.touches[0].clientX, y: e.touches[0].clientY, tx: tx, ty: ty };
+        port.classList.add("is-dragging");
+      } else if (e.touches.length === 1) {
+        var now = Date.now();
+        if (now - lastTap < 320) {
+          var p = local(e.touches[0].clientX, e.touches[0].clientY);
+          scaleTo(s > 1.01 ? 1 : 2.2, p.x, p.y);
+          lastTap = 0;
+        } else {
+          lastTap = now;
+        }
+      }
+    }, { passive: true });
+
+    port.addEventListener("touchmove", function (e) {
+      if (editing() || !t0) return;
+      if (e.touches.length === 2 && t0.d) {
+        e.preventDefault();
+        var a = e.touches[0], b = e.touches[1];
+        var d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1;
+        var m = local((a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2);
+        tx += m.x - t0.m.x;
+        ty += m.y - t0.m.y;
+        t0.m = m;
+        scaleTo(t0.s * (d / t0.d), m.x, m.y);
+      } else if (e.touches.length === 1 && typeof t0.tx === "number") {
+        e.preventDefault();
+        tx = t0.tx + (e.touches[0].clientX - t0.x);
+        ty = t0.ty + (e.touches[0].clientY - t0.y);
+        settle();
+        apply();
+      }
+    }, { passive: false });
+
+    function end(e) {
+      if (e && e.touches && e.touches.length) return;
+      if (s < 1.08) toFit();
+      t0 = null;
+      port.classList.remove("is-dragging");
+    }
+    port.addEventListener("touchend", end);
+    port.addEventListener("touchcancel", end);
+
+    /* سفاري على iOS */
+    port.addEventListener("gesturestart", function (e) {
+      e.preventDefault();
+      t0 = { d: 1, s: s, m: { x: port.clientWidth / 2, y: port.clientHeight / 2 } };
+      port.classList.add("is-dragging");
+    }, { passive: false });
+    port.addEventListener("gesturechange", function (e) {
+      e.preventDefault();
+      if (!t0) return;
+      scaleTo(t0.s * e.scale, t0.m.x, t0.m.y);
+    }, { passive: false });
+    port.addEventListener("gestureend", function (e) {
+      e.preventDefault();
+      end();
+    }, { passive: false });
+
+    port.addEventListener("dblclick", function (e) {
+      var p = local(e.clientX, e.clientY);
+      scaleTo(s > 1.01 ? 1 : 2.2, p.x, p.y);
+    });
+
+    return {
+      reset: toFit,
+      toggle: function () { scaleTo(s > 1.01 ? 1 : 2.2); },
+      set: function (n) { scaleTo(n); },
+      scale: function () { return s; }
+    };
+  }
+
+  function find(sheet) {
+    var p = sheet && sheet.querySelector ? sheet.querySelector(".zoomport") : null;
+    return p && p.__zoom ? p.__zoom : null;
+  }
+
+  window.ZOOM = {
+    mount: function (root) {
+      Array.prototype.forEach.call(root.querySelectorAll(".zoomport"), function (p) {
+        if (!p.__zoom) p.__zoom = Viewer(p);
+      });
+    },
+    toggle: function (sheet) {
+      var v = find(sheet);
+      if (v) v.toggle();
+    },
+    set: function (sheet, n) {
+      var v = find(sheet);
+      if (v) v.set(n);
+    },
+    resetAll: function () {
+      Array.prototype.forEach.call(document.querySelectorAll(".zoomport"), function (p) {
+        if (p.__zoom) p.__zoom.reset();
+      });
+    }
+  };
+})();
+
   function viewBank() {
     if (!window.GEO_BANK) return bankLoading();
     var secs = window.GEO_BANK.sections;
@@ -425,9 +589,11 @@
       pages.push('' +
         '<figure class="sheet" data-pdfpage="' + n + '">' +
           '<div class="sheet__loading">بيتم تحميل الصفحة…</div>' +
-          '<div class="ink">' +
-            '<img alt="صفحة ' + n + ' من ' + esc(it.name) + '" hidden>' +
-            '<canvas class="ink__canvas"></canvas>' +
+          '<div class="zoomport">' +
+            '<div class="ink">' +
+              '<img alt="صفحة ' + n + ' من ' + esc(it.name) + '" hidden>' +
+              '<canvas class="ink__canvas"></canvas>' +
+            '</div>' +
           '</div>' +
           '<figcaption><span>صفحة ' + n + ' من ' + it.pages + '</span></figcaption>' +
         '</figure>');
@@ -911,11 +1077,12 @@
     }
 
     if (window.INK && !(parts[0] === "p" && parts[1])) window.INK.unmount();
+    if (window.ZOOM) window.ZOOM.resetAll();
     appEl.innerHTML = html;
     restoreAnswers();
     if (parts[0] === "p" && parts[1]) {
       var ph2 = findItem("pdf", decodeURIComponent(parts[1]));
-      if (ph2) { hydratePdf(ph2.item); if (window.INK) window.INK.mount(ph2.item.slug, appEl); }
+      if (ph2) { hydratePdf(ph2.item); if (window.INK) window.INK.mount(ph2.item.slug, appEl); if (window.ZOOM) window.ZOOM.mount(appEl); }
     }
     appEl.classList.remove("route-enter");
     void appEl.offsetWidth;
@@ -927,7 +1094,7 @@
     window.scrollTo(0, 0);
 
     if (parts[0] === "s") {
-      if (!window.GEO_BANK) bankLoad("assets/bank.js?v=25", function () { route(); });
+      if (!window.GEO_BANK) bankLoad("assets/bank.js?v=26", function () { route(); });
     } else if (parts[0] === "bank") {
       var bh2 = parts[1] ? bankFindExam(parts[1]) : null;
       var needIndex = !window.GEO_BANK;
@@ -935,12 +1102,12 @@
       if (needIndex || needSec) {
         var after = function () { route(); };
         if (needIndex) {
-          bankLoad("assets/bank.js?v=25", function () {
+          bankLoad("assets/bank.js?v=26", function () {
             var h3 = parts[1] ? bankFindExam(parts[1]) : null;
-            if (h3) bankLoad("assets/bank-" + h3.sec.index + ".js?v=25", after); else after();
+            if (h3) bankLoad("assets/bank-" + h3.sec.index + ".js?v=26", after); else after();
           });
         } else {
-          bankLoad("assets/bank-" + bh2.sec.index + ".js?v=25", after);
+          bankLoad("assets/bank-" + bh2.sec.index + ".js?v=26", after);
         }
       } else {
         wireBank();
