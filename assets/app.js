@@ -1,3 +1,52 @@
+  function viewBank() {
+    if (!window.GEO_BANK) return bankLoading();
+    var secs = window.GEO_BANK.sections;
+    var totals = courseTotals();
+    var totalExams = 0, totalQ = 0;
+
+    var blocks = secs.map(function (s) {
+      var appIdx = bankAppSectionByName(s.name);
+      var pos = appIdx >= 0 ? totals.starts[appIdx] : 1;
+      var rows = s.exams.map(function (e) {
+        totalQ += e.count;
+        totalExams += 1;
+        var hw = bankExamKind(e) === "hw";
+        return pfRow({
+          kind: hw ? "hw" : "exam",
+          href: "#/bank/" + e.id + "/1",
+          title: e.name,
+          btn: hw ? "فتح الواجب" : "أمتحن",
+          icon: hw ? ICON_PEN : ICON_ASK,
+          pct: bankPct(e)
+        });
+      }).join("");
+      return '' +
+        '<section class="pf-group">' +
+          '<div class="pf-group__head">' +
+            '<span class="pf-group__pos">(' + pos + '/' + totals.total + ')</span>' +
+            '<span class="pf-group__name">' + esc(s.name) + '</span>' +
+          '</div>' +
+          '<div class="pf-list">' + rows + '</div>' +
+        '</section>';
+    }).join("");
+
+    return '' +
+      '<div class="stack">' +
+        '<div class="page-head">' +
+          '<p class="eyebrow">بنك الأسئلة</p>' +
+          '<h1 class="page-title">كل سؤال في صفحة</h1>' +
+          '<p class="page-sub">' + totalQ + ' سؤال في ' + totalExams + ' امتحان وواجب، بنفس ترتيب المنصة. اضغط على أي امتحان تبدأ منه.</p>' +
+        '</div>' +
+        '<div class="stats stats--3">' +
+          '<div class="stat"><span class="stat__num">' + secs.length + '</span><span class="stat__label">أقسام</span></div>' +
+          '<div class="stat"><span class="stat__num">' + totalExams + '</span><span class="stat__label">امتحان</span></div>' +
+          '<div class="stat"><span class="stat__num">' + totalQ + '</span><span class="stat__label">سؤال</span></div>' +
+        '</div>' +
+        blocks +
+        '<p class="credit">' + esc(SOURCE) + '</p>' +
+      '</div>';
+  }
+
 (function () {
   "use strict";
 
@@ -140,15 +189,16 @@
       totalV += c.videos; totalP += c.pdfs;
     });
 
+    var totals = courseTotals();
     var cards = DATA.sections.map(function (s, i) {
       return '' +
-        '<a class="section-card" href="#/s/' + i + '">' +
-          '<span class="section-card__num">' + (i + 1) + '</span>' +
-          '<span class="section-card__body">' +
-            '<span class="section-card__title">' + esc(s.name) + '</span>' +
-            '<span class="section-card__meta">' + esc(metaLine(s)) + '</span>' +
+        '<a class="pf-sec" href="#/s/' + i + '">' +
+          '<span class="pf-sec__body">' +
+            '<span class="pf-sec__title">' + esc(s.name) + '</span>' +
+            '<span class="pf-sec__meta">' + esc(metaLine(s)) + '</span>' +
           '</span>' +
-          '<span class="section-card__chevron">' + ICON_CHEVRON + '</span>' +
+          '<span class="pf-sec__pos">(' + (totals.starts[i] || 1) + '/' + totals.total + ')</span>' +
+          '<span class="pf-sec__go">' + ICON_CHEVRON + '</span>' +
         '</a>';
     }).join("");
 
@@ -199,6 +249,40 @@
     return -1;
   }
 
+  function courseTotals() {
+    var total = 0, starts = [];
+    for (var i = 0; i < DATA.sections.length; i++) {
+      starts.push(total + 1);
+      var n = DATA.sections[i].items.length;
+      var b = bankSectionByName(DATA.sections[i].name);
+      if (b) n += b.exams.length;
+      total += n;
+    }
+    return { total: total, starts: starts };
+  }
+
+  function bankPct(e) {
+    var st = {};
+    try { st = JSON.parse(localStorage.getItem("geo.bank." + e.id) || "null") || {}; } catch (err) {}
+    if (st.done) return 100;
+    var total = e.count || 0, answered = 0;
+    if (st.a) { for (var k in st.a) { if (st.a[k] != null) answered++; } }
+    return total ? Math.round(answered / total * 100) : 0;
+  }
+
+  function pfRow(o) {
+    var pct = o.pct || 0;
+    return '' +
+      '<div class="pf-item pf-item--' + o.kind + '">' +
+        '<a class="pf-row" href="' + o.href + '">' +
+          '<span class="pf-row__icon">' + o.icon + '</span>' +
+          '<span class="pf-row__title">' + esc(o.title) + '</span>' +
+          '<span class="pf-row__btn">' + o.btn + '</span>' +
+        '</a>' +
+        '<span class="pf-bar"><span class="pf-bar__fill" style="width:' + pct + '%"></span></span>' +
+      '</div>';
+  }
+
   function bankExamKind(e) {
     return /^\s*واجب/.test(e.name || "") ? "hw" : "exam";
   }
@@ -219,54 +303,67 @@
       '</a>';
   }
 
-  function sectionItemCard(it) {
-    if (it.type === "video") {
-      return '' +
-        '<article class="video-card">' +
-          '<h3 class="video-card__title">' + esc(it.title) + '</h3>' +
-          '<div class="video-card__meta">' + ICON_CLOCK + '<span>' + esc(fmtDur(it.sec)) + '</span>' + sourceChip() + '</div>' +
-          '<div class="video-card__actions">' +
-            '<a class="btn btn--primary" href="' + itemHref(it) + '">' + ICON_PLAY + '<span>العرض في التطبيق</span></a>' +
-            '<a class="btn btn--ghost" href="' + watchUrl(it.id) + '" target="_blank" rel="noopener noreferrer">' + ICON_LINK + '<span>العرض في يوتيوب</span></a>' +
-          '</div>' +
-        '</article>';
-    }
-    return '' +
-      '<article class="video-card video-card--pdf">' +
-        '<h3 class="video-card__title">' + esc(it.name) + '</h3>' +
-        '<p class="video-card__file">' + esc(it.file) + '</p>' +
-        '<div class="video-card__meta">' + ICON_PDF + '<span>' + esc(kindLabel(it)) + '</span><span>·</span><span>' + it.pages + ' صفحة</span>' + sourceChip() + '</div>' +
-        '<div class="video-card__actions">' +
-          '<a class="btn btn--primary" href="' + itemHref(it) + '">' + ICON_PDF + '<span>العرض في التطبيق</span></a>' +
-        '</div>' +
-      '</article>';
-  }
-
   function viewSection(idx) {
     var s = findSection(idx);
     if (!s) return viewNotFound();
 
     var bsec = bankSectionByName(s.name);
+    var totals = courseTotals();
     var entries = [];
+
     s.items.forEach(function (it, i) {
-      entries.push({ o: typeof it.o === "number" ? it.o : 9000 + i, card: sectionItemCard(it) });
+      var isVideo = it.type === "video";
+      entries.push({
+        o: typeof it.o === "number" ? it.o : 9000 + i,
+        html: pfRow({
+          kind: isVideo ? "video" : "pdf",
+          href: itemHref(it),
+          title: isVideo ? it.title : it.name,
+          btn: isVideo ? "مشاهدة" : "فتح",
+          icon: isVideo ? ICON_PLAY : ICON_PDF,
+          pct: 0
+        })
+      });
     });
+
     if (bsec) {
       bsec.exams.forEach(function (e, i) {
-        entries.push({ o: typeof e.o === "number" ? e.o : 9000 + i, card: bankExamRow(e, i) });
+        var hw = bankExamKind(e) === "hw";
+        entries.push({
+          o: typeof e.o === "number" ? e.o : 9000 + i,
+          html: pfRow({
+            kind: hw ? "hw" : "exam",
+            href: "#/bank/" + e.id + "/1",
+            title: e.name,
+            btn: hw ? "فتح الواجب" : "أمتحن",
+            icon: hw ? ICON_PEN : ICON_ASK,
+            pct: bankPct(e)
+          })
+        });
       });
     }
+
     entries.sort(function (a, b) { return a.o - b.o; });
-    var rows = entries.map(function (en) { return en.card; }).join("");
+    var rows = entries.map(function (en) { return en.html; }).join("");
+
+    var meta = metaLine(s);
+    if (bsec && bsec.exams.length) meta += " · " + bsec.exams.length + " امتحان";
 
     return '' +
       '<div class="stack">' +
-        '<div class="page-head">' +
-          '<p class="eyebrow">قسم ' + (idx + 1) + ' من ' + DATA.sections.length + '</p>' +
-          '<h1 class="page-title">' + esc(s.name) + '</h1>' +
-          '<p class="page-sub">' + esc(metaLine(s)) + '</p>' +
-        '</div>' +
-        '<div class="video-list">' + rows + '</div>' +
+        '<h1 class="pf-h1">' + esc(s.name) + '</h1>' +
+        '<p class="pf-listhead">الدروس</p>' +
+        '<section class="pf-hero">' +
+          '<span class="pf-hero__dot" aria-hidden="true"></span>' +
+          '<div class="pf-hero__top">' +
+            '<span class="pf-hero__pos">(' + (totals.starts[idx] || 1) + '/' + totals.total + ')</span>' +
+            '<span class="pf-hero__here">انت هنا</span>' +
+          '</div>' +
+          '<h1 class="pf-hero__title">' + esc(s.name) + '</h1>' +
+          '<p class="pf-hero__meta">' + esc(meta) + '</p>' +
+        '</section>' +
+        '<div class="pf-list">' + rows + '</div>' +
+        '<p class="credit">' + esc(SOURCE) + '</p>' +
       '</div>';
   }
 
@@ -781,7 +878,7 @@
       html = viewSection(idx);
       title = sec ? sec.name + " — " + DATA.app : DATA.app;
       backHref = "#/";
-      backText = "الأقسام";
+      backText = "الرجوع للكورس";
     } else if (parts[0] === "v" && parts[1]) {
       var hit = findItem("video", decodeURIComponent(parts[1]));
       html = viewVideo(decodeURIComponent(parts[1]));
@@ -824,12 +921,13 @@
     void appEl.offsetWidth;
     appEl.classList.add("route-enter");
 
+    document.body.classList.toggle("route-plain", !parts[0] || parts[0] === "s" || (parts[0] === "bank" && !parts[1]));
     document.title = title;
     setBack(backHref, backText);
     window.scrollTo(0, 0);
 
     if (parts[0] === "s") {
-      if (!window.GEO_BANK) bankLoad("assets/bank.js?v=24", function () { route(); });
+      if (!window.GEO_BANK) bankLoad("assets/bank.js?v=25", function () { route(); });
     } else if (parts[0] === "bank") {
       var bh2 = parts[1] ? bankFindExam(parts[1]) : null;
       var needIndex = !window.GEO_BANK;
@@ -837,12 +935,12 @@
       if (needIndex || needSec) {
         var after = function () { route(); };
         if (needIndex) {
-          bankLoad("assets/bank.js?v=24", function () {
+          bankLoad("assets/bank.js?v=25", function () {
             var h3 = parts[1] ? bankFindExam(parts[1]) : null;
-            if (h3) bankLoad("assets/bank-" + h3.sec.index + ".js?v=24", after); else after();
+            if (h3) bankLoad("assets/bank-" + h3.sec.index + ".js?v=25", after); else after();
           });
         } else {
-          bankLoad("assets/bank-" + bh2.sec.index + ".js?v=24", after);
+          bankLoad("assets/bank-" + bh2.sec.index + ".js?v=25", after);
         }
       } else {
         wireBank();
