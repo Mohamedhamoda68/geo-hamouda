@@ -1,40 +1,15 @@
-/* جيو حموده — قفل الأقسام بأكواد كوبون (GEO-) */
+/* جيو حموده — قفل الأقسام بأكواد كوبون (GEO-) — نسخة السيرفر */
 (function () {
   "use strict";
 
   /* الأقسام المجانية: 0 = المحاضرة التأسيسية، 1 = فيديو طلب الكتاب */
   var FREE = [0, 1];
 
-  /* الكود ← رقم القسم */
-  var CODES = {
-    "GEO-D8RM-E4ME": 2,
-    "GEO-JPM4-HMHL": 2,
-    "GEO-KHHL-YLP4": 2,
-    "GEO-RVU9-EPFP": 2,
-    "GEO-U7XF-6U93": 2,
-    "GEO-27KD-7G9Z": 3,
-    "GEO-VZ45-658B": 3,
-    "GEO-WWTP-PL2D": 3,
-    "GEO-4PF9-VW7Y": 4,
-    "GEO-QDSH-2ZHP": 4,
-    "GEO-S75K-TX3D": 4,
-    "GEO-2PM5-JUX6": 5,
-    "GEO-6USS-HBHL": 5,
-    "GEO-E2WX-B87J": 5,
-    "GEO-YTDZ-BA6X": 5,
-    "GEO-6HEJ-JYD9": 6,
-    "GEO-8JV5-L4JL": 6,
-    "GEO-JP9L-GYKP": 6,
-    "GEO-LKD8-22CX": 6,
-    "GEO-VUVT-D4L7": 6,
-    "GEO-ZCYL-QZDS": 6,
-    "GEO-HGWY-PBRQ": 7,
-    "GEO-PZKG-UB73": 7,
-    "GEO-4XPY-T4TV": 8,
-    "GEO-RWAV-BA9M": 8
-  };
+  var API = "https://abuh-codes.alkynjmhmd617.workers.dev";   /* ← يتغير بعد النشر */
 
-  var KEY = "geo.unlock.v1";
+  var KEY = "geo.unlock.v1";      /* القديم — بيفضل شغال */
+  var GKEY = "geo.grant.v1";
+  var DKEY = "geo.device.v1";
 
   function state() {
     var s = null;
@@ -49,33 +24,97 @@
   function save(s) {
     try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {}
   }
+  function get(k, d) {
+    try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; }
+  }
+  function set(k, v) {
+    try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
+  }
+  function deviceId() {
+    var d = get(DKEY, "");
+    if (!d) { d = "d" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); set(DKEY, d); }
+    return d;
+  }
+  function grant() {
+    var g = get(GKEY, null);
+    if (!g || !g.token) return null;
+    if (g.exp && Date.now() > Number(g.exp)) return null;
+    return g;
+  }
+  function scopeSecs() {
+    var g = grant();
+    if (!g) return null;
+    if (g.scope_id === "geo:all") return "all";
+    var m = /^geo:section:(\d+)$/.exec(String(g.scope_id));
+    return m ? Number(m[1]) : null;
+  }
   function isOpen(i) {
     if (typeof i !== "number" || i < 0) return true;
     if (FREE.indexOf(i) >= 0) return true;
-    return state().open.indexOf(i) >= 0;
-  }
-  function codeFor(i) {
-    var c = state().codes;
-    for (var k in c) if (Object.prototype.hasOwnProperty.call(c, k) && c[k] && c[k].sec === i) return k;
-    return null;
+    var sc = scopeSecs();
+    if (sc === "all") return true;
+    if (typeof sc === "number") return sc === i;
+    return state().open.indexOf(i) >= 0;   /* فتح قديم على الجهاز — بيفضل شغال */
   }
   function norm(c) {
     return String(c == null ? "" : c).toUpperCase().replace(/\s+/g, "").replace(/[\u2013\u2014\u2212]/g, "-");
   }
+
+  var ERR = {
+    invalid_code: "كود غلط — راجع الكود اللي معاك",
+    code_used: "الكود ده اتستخدم قبل كده",
+    wrong_app: "الكود ده مش بتاع تطبيق جيو",
+    expired: "الكود ده خلصت مدته",
+    name_required: "اكتب اسمك الأول",
+    code_required: "اكتب الكود"
+  };
+
   function redeem(raw, who) {
     var c = norm(raw);
     var n = String(who == null ? "" : who).replace(/\s+/g, " ").trim();
-    if (!n) return { ok: false, msg: "اكتب اسمك الأول" };
-    if (!c) return { ok: false, msg: "اكتب الكود" };
-    if (!Object.prototype.hasOwnProperty.call(CODES, c)) return { ok: false, msg: "كود غلط — راجع الكود اللي معاك" };
-    var i = CODES[c], s = state();
-    if (s.open.indexOf(i) < 0) s.open.push(i);
-    s.name = n;
-    s.codes[c] = { sec: i, at: new Date().toISOString(), name: n };
-    save(s);
-    greet();
-    return { ok: true, sec: i, code: c };
+    if (!n) return Promise.resolve({ ok: false, msg: ERR.name_required });
+    if (!c) return Promise.resolve({ ok: false, msg: ERR.code_required });
+
+    return fetch(API + "/redeem", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ code: c, name: n, device: deviceId(), app: "geo" })
+    }).then(function (r) {
+      return r.json().then(function (j) { return { r: r, j: j }; });
+    }).then(function (o) {
+      if (!o.r.ok || !o.j || !o.j.ok) {
+        return { ok: false, msg: ERR[(o.j && o.j.error) || ""] || "حصلت مشكلة — جرّب تاني بعد شوية" };
+      }
+      set(GKEY, { token: o.j.token, scope_id: o.j.scope_id, exp: o.j.exp || null });
+      var s = state();
+      s.name = n;
+      save(s);
+      greet();
+      var sec = scopeSecs();
+      return { ok: true, sec: sec === "all" ? -1 : sec, code: c, all: sec === "all" };
+    }).catch(function () {
+      return { ok: false, msg: "مش قادر أوصل للسيرفر — اتأكد من النت وجرّب تاني" };
+    });
   }
+
+  /* كل مرة الصفحة تفتح: نسأل السيرفر إذا كان التفعيل لسه ساري */
+  function refresh() {
+    var g = get(GKEY, null);
+    if (!g || !g.token) return Promise.resolve(false);
+    return fetch(API + "/check", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ token: g.token })
+    }).then(function (r) {
+      if (r.status === 410) { try { localStorage.removeItem(GKEY); } catch (e) {} return true; }
+      if (!r.ok) return false;
+      return r.json().then(function (j) {
+        if (j && j.ok) set(GKEY, { token: g.token, scope_id: j.scope_id, exp: j.exp || null });
+        return false;
+      });
+    }).catch(function () { return false; });
+  }
+
   function greet() {
     var el = document.getElementById("hello");
     if (!el) return;
@@ -137,24 +176,40 @@
     var btn = root.querySelector("#gateGo");
     var msg = root.querySelector("#gateMsg");
     if (!inp || !btn || !msg) return;
+    var busy = false;
     function go() {
-      var r = redeem(inp.value, nm ? nm.value : "");
-      if (!r.ok) {
-        msg.className = "gate__msg gate__msg--err";
-        msg.textContent = r.msg;
-        if (r.msg.indexOf("اسمك") >= 0 && nm) { nm.focus(); nm.select(); }
-        else { inp.focus(); inp.select(); }
-        return;
-      }
-      if (r.sec !== i) {
+      if (busy) return;
+      busy = true;
+      btn.disabled = true;
+      var old = btn.textContent;
+      btn.textContent = "بيفتح…";
+      redeem(inp.value, nm ? nm.value : "").then(function (r) {
+        busy = false;
+        btn.disabled = false;
+        btn.textContent = old;
+        if (!r.ok) {
+          msg.className = "gate__msg gate__msg--err";
+          msg.textContent = r.msg;
+          if (r.msg.indexOf("اسمك") >= 0 && nm) { nm.focus(); nm.select(); }
+          else { inp.focus(); inp.select(); }
+          return;
+        }
+        if (r.all) {
+          msg.className = "gate__msg gate__msg--ok";
+          msg.textContent = "تمام — اتفتح التطبيق كله ✅";
+          setTimeout(function () { location.reload(); }, 600);
+          return;
+        }
+        if (r.sec !== i) {
+          msg.className = "gate__msg gate__msg--ok";
+          msg.textContent = "تمام — الكود ده بيفتح قسم «" + nameOf(r.sec) + "» ورجعناك للرئيسية";
+          setTimeout(function () { location.hash = "#/"; }, 900);
+          return;
+        }
         msg.className = "gate__msg gate__msg--ok";
-        msg.textContent = "تمام — الكود ده بيفتح قسم «" + nameOf(r.sec) + "» ورجعناك للرئيسية";
-        setTimeout(function () { location.hash = "#/"; }, 900);
-        return;
-      }
-      msg.className = "gate__msg gate__msg--ok";
-      msg.textContent = "تمام — القسم اتفتح ✅";
-      setTimeout(function () { location.reload(); }, 600);
+        msg.textContent = "تمام — القسم اتفتح ✅";
+        setTimeout(function () { location.reload(); }, 600);
+      });
     }
     btn.addEventListener("click", go);
     inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); go(); } });
@@ -162,6 +217,9 @@
     try { (nm && !nm.value ? nm : inp).focus(); } catch (e) {}
   }
 
-  window.GEO_GATE = { isOpen: isOpen, redeem: redeem, lockHtml: lockHtml, wire: wire, progress: progress, codeFor: codeFor, state: state, greet: greet, free: FREE };
+  window.GEO_GATE = { isOpen: isOpen, redeem: redeem, lockHtml: lockHtml, wire: wire, progress: progress, state: state, greet: greet, refresh: refresh, free: FREE };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", greet); else greet();
+
+  /* لو المدة خلصت، نقفل ونعيد التحميل مرة واحدة */
+  refresh().then(function (changed) { if (changed) location.reload(); });
 })();
