@@ -2258,7 +2258,7 @@ body.route-home .app { padding: 0; max-width: none; }
 .backlink #back-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 
-/* ===== قفل الأقسام (GEO-) ===== */
+/* ===== قفل الأقسام ===== */
 .home-sec--locked { background: #f1ebff; }
 .home-sec__lock {
   flex: 0 0 auto;

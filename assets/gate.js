@@ -1,4 +1,4 @@
-/* جيو حموده — قفل الأقسام بأكواد كوبون (GEO-) — نسخة السيرفر */
+/* جيو حموده — قفل الأقسام بأكواد كوبون — نسخة السيرفر */
 (function () {
   "use strict";
 
@@ -75,13 +75,7 @@
     var sc = scopeCourse();
     if (sc === "all") return true;
     if (typeof sc === "number") return sectionsOf(sc).indexOf(si) >= 0;
-    var legacy = state().open || [];   /* فتح قديم على الجهاز — بيفضل شغال */
-    for (var k = 0; k < legacy.length; k++) {
-      var c = SECTION_TO_COURSE[legacy[k]];
-      if (legacy[k] === si) return true;
-      if (c !== undefined && sectionsOf(c).indexOf(si) >= 0) return true;
-    }
-    return false;
+    return false;   /* مفيش فتح محلي — السيرفر بس اللي بيفتح */
   }
   /* عنوان قصير ولون غلاف لكل كورس (بالترتيب زي GEO_DATA.sections) */
   var META = [
@@ -97,34 +91,6 @@
     return String(c == null ? "" : c).toUpperCase().replace(/\s+/g, "").replace(/[\u2013\u2014\u2212]/g, "-");
   }
 
-  /* أكواد المرحلة الانتقالية القديمة (محلية) — بتشتغل لو السيرفر رفض الكود */
-  var LEGACY = {
-    "GEO-D8RM-E4ME": 0,
-    "GEO-JPM4-HMHL": 0,
-    "GEO-KHHL-YLP4": 0,
-    "GEO-RVU9-EPFP": 0,
-    "GEO-U7XF-6U93": 0,
-    "GEO-27KD-7G9Z": 3,
-    "GEO-VZ45-658B": 3,
-    "GEO-WWTP-PL2D": 3,
-    "GEO-4PF9-VW7Y": 3,
-    "GEO-QDSH-2ZHP": 3,
-    "GEO-S75K-TX3D": 3,
-    "GEO-2PM5-JUX6": 1,
-    "GEO-6USS-HBHL": 1,
-    "GEO-E2WX-B87J": 1,
-    "GEO-YTDZ-BA6X": 1,
-    "GEO-6HEJ-JYD9": 2,
-    "GEO-8JV5-L4JL": 2,
-    "GEO-JP9L-GYKP": 2,
-    "GEO-LKD8-22CX": 2,
-    "GEO-VUVT-D4L7": 2,
-    "GEO-ZCYL-QZDS": 2,
-    "GEO-HGWY-PBRQ": 3,
-    "GEO-PZKG-UB73": 3,
-    "GEO-4XPY-T4TV": 3,
-    "GEO-RWAV-BA9M": 3
-  };
 
   var ERR = {
     invalid_code: "كود غلط — راجع الكود اللي معاك",
@@ -150,16 +116,6 @@
     }).then(function (o) {
       if (!o.r.ok || !o.j || !o.j.ok) {
         var e = (o.j && o.j.error) || "";
-        if (e === "invalid_code" && Object.prototype.hasOwnProperty.call(LEGACY, c)) {
-          var st = state();
-          var li = LEGACY[c];
-          if (st.open.indexOf(li) < 0) st.open.push(li);
-          st.name = n;
-          st.codes[c] = { scope: "course", sec: li, at: new Date().toISOString(), name: n, legacy: true };
-          save(st);
-          greet();
-          return { ok: true, sec: li, code: c, all: false };
-        }
         return { ok: false, msg: ERR[e] || "حصلت مشكلة — جرّب تاني بعد شوية" };
       }
       set(GKEY, { token: o.j.token, scope_id: o.j.scope_id, exp: o.j.exp || null });
@@ -291,7 +247,7 @@
           '<label class="gate__label" for="gateName">اسمك</label>' +
           '<input id="gateName" class="gate__input gate__input--name" type="text" autocomplete="name" spellcheck="false" placeholder="اكتب اسمك الأول" value="' + esc(state().name) + '">' +
           '<label class="gate__label" for="gateCode">أدخل الكود هنا</label>' +
-          '<input id="gateCode" class="gate__input" type="text" inputmode="text" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="GEO-XXXX-XXXX" dir="ltr">' +
+          '<input id="gateCode" class="gate__input" type="text" inputmode="text" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="كود الاشتراك" dir="ltr">' +
           '<button id="gateGo" class="gate__btn" type="button">' + (i < 0 ? "افتح كل الكورسات" : "افتح الكورس") + '</button>' +
           '<div id="gateMsg" class="gate__msg" role="status" aria-live="polite"></div>' +
           progBlock +
