@@ -407,12 +407,14 @@
 
     var cards = DATA.sections.map(function (s, i) {
       if (i === 0) return "";
+      var gLock = window.GEO_GATE && !window.GEO_GATE.isOpen(i);
       return '' +
-        '<a class="home-sec" href="#/s/' + i + '">' +
+        '<a class="home-sec' + (gLock ? ' home-sec--locked' : '') + '" href="#/s/' + i + '">' +
           '<span class="home-sec__body">' +
             '<span class="home-sec__name">' + esc(s.name) + '</span>' +
             '<span class="home-sec__meta">' + esc(metaLine(s)) + '</span>' +
           '</span>' +
+          (gLock ? '<span class="home-sec__lock">🔒 مقفول</span>' : '') +
           '<span class="home-sec__pos">(' + (totals.starts[i] || 1) + '/' + totals.total + ')</span>' +
           '<span class="home-sec__chev">' + ICON_UP + '</span>' +
         '</a>';
@@ -1158,6 +1160,33 @@
     var hash = (location.hash || "").replace(/^#\/?/, "");
     var parts = hash.split("/").filter(Boolean);
     var html, title, backHref = null, backText = "رجوع";
+
+    /* قفل الأقسام: أي قسم لسه مقفول بيعرض صفحة الكود */
+    var gateIdx = null;
+    if (parts[0] === "s" && parts[1] != null) {
+      gateIdx = parseInt(parts[1], 10);
+    } else if (parts[0] === "v" && parts[1]) {
+      var gv = findItem("video", decodeURIComponent(parts[1]));
+      gateIdx = gv ? gv.index : null;
+    } else if (parts[0] === "p" && parts[1]) {
+      var gp = findItem("pdf", decodeURIComponent(parts[1]));
+      gateIdx = gp ? gp.index : null;
+    } else if (parts[0] === "bank" && parts[1]) {
+      var gb = bankFindExam(parts[1]);
+      var gbi = gb ? bankAppSectionByName(gb.sec.name) : -1;
+      gateIdx = gbi >= 0 ? gbi : null;
+    }
+    if (gateIdx != null && window.GEO_GATE && !window.GEO_GATE.isOpen(gateIdx)) {
+      var gsec = findSection(gateIdx);
+      appEl.innerHTML = window.GEO_GATE.lockHtml(gateIdx, gsec ? gsec.name : "");
+      document.title = (gsec ? gsec.name + " — " : "") + DATA.app;
+      setBack("#/", "الرجوع للكورس");
+      document.body.classList.add("route-plain");
+      document.body.classList.remove("route-home");
+      window.scrollTo(0, 0);
+      window.GEO_GATE.wire(appEl, gateIdx);
+      return;
+    }
 
     if (parts[0] === "s" && parts[1] != null) {
       var idx = parseInt(parts[1], 10);
