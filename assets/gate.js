@@ -41,19 +41,31 @@
     if (g.exp && Date.now() > Number(g.exp)) return null;
     return g;
   }
+  /* الكورسات الأربعة ← أرقام الأقسام في GEO_DATA.sections */
+  var COURSE_SECTIONS = {
+    bio1: [0, 1, 2],     /* أحياء: الدعامة والحركة (مع التأسيسية وطلب الكتاب) */
+    bio2: [5],           /* أحياء: الهرمونات */
+    bio3: [6],           /* أحياء: التكاثر */
+    bio4: [3, 4, 7, 8]   /* جيولوجيا كاملة */
+  };
+  /* بيرجع "all" أو مصفوفة أرقام أقسام أو null */
   function scopeSecs() {
     var g = grant();
     if (!g) return null;
-    if (g.scope_id === "geo:all") return "all";
-    var m = /^geo:section:(\d+)$/.exec(String(g.scope_id));
-    return m ? Number(m[1]) : null;
+    var id = String(g.scope_id || "");
+    if (id === "geo:all") return "all";
+    var m = /^geo:course:([a-z0-9]+)$/.exec(id);
+    if (m && COURSE_SECTIONS[m[1]]) return COURSE_SECTIONS[m[1]].slice();
+    var s = /^geo:section:(\d+)$/.exec(id);   /* الأكواد القديمة */
+    return s ? [Number(s[1])] : null;
   }
+  function isArray(v) { return Object.prototype.toString.call(v) === "[object Array]"; }
   function isOpen(i) {
     if (typeof i !== "number" || i < 0) return true;
     if (FREE.indexOf(i) >= 0) return true;
     var sc = scopeSecs();
     if (sc === "all") return true;
-    if (typeof sc === "number") return sc === i;
+    if (isArray(sc)) return sc.indexOf(i) >= 0;
     return state().open.indexOf(i) >= 0;   /* فتح قديم على الجهاز — بيفضل شغال */
   }
   function norm(c) {
@@ -90,8 +102,8 @@
       s.name = n;
       save(s);
       greet();
-      var sec = scopeSecs();
-      return { ok: true, sec: sec === "all" ? -1 : sec, code: c, all: sec === "all" };
+      var sc = scopeSecs();
+      return { ok: true, secs: isArray(sc) ? sc : null, code: c, all: sc === "all" };
     }).catch(function () {
       return { ok: false, msg: "مش قادر أوصل للسيرفر — اتأكد من النت وجرّب تاني" };
     });
@@ -200,10 +212,10 @@
           setTimeout(function () { location.reload(); }, 600);
           return;
         }
-        if (r.sec !== i) {
+        if (!r.secs || r.secs.indexOf(i) < 0) {
           msg.className = "gate__msg gate__msg--ok";
-          msg.textContent = "تمام — الكود ده بيفتح قسم «" + nameOf(r.sec) + "» ورجعناك للرئيسية";
-          setTimeout(function () { location.hash = "#/"; }, 900);
+          msg.textContent = "تمام — الكود اتقبل، بس بيفتح كورس تاني. جاري الرجوع للرئيسية";
+          setTimeout(function () { location.hash = "#/"; }, 1200);
           return;
         }
         msg.className = "gate__msg gate__msg--ok";
@@ -217,7 +229,7 @@
     try { (nm && !nm.value ? nm : inp).focus(); } catch (e) {}
   }
 
-  window.GEO_GATE = { isOpen: isOpen, redeem: redeem, lockHtml: lockHtml, wire: wire, progress: progress, state: state, greet: greet, refresh: refresh, free: FREE };
+  window.GEO_GATE = { isOpen: isOpen, courseSections: COURSE_SECTIONS, redeem: redeem, lockHtml: lockHtml, wire: wire, progress: progress, state: state, greet: greet, refresh: refresh, free: FREE };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", greet); else greet();
 
   /* لو المدة خلصت، نقفل ونعيد التحميل مرة واحدة */
