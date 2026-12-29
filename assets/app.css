@@ -36,7 +36,7 @@
   --r-pill: 999px;
 
   /* type */
-  --font: "Cairo", system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+  --font: "Cairo", system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
   --fs-xs: 12px;
   --fs-sm: 13px;
   --fs-md: 15px;
@@ -2378,3 +2378,189 @@ body.route-home .app { padding: 0; max-width: none; }
 .backlink #back-label { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gate__input--name { letter-spacing: 0; font-weight: 700; text-align: right; margin-bottom: 14px; }
 .gate__input--name::placeholder { color: #a78bfa; letter-spacing: 0; }
+
+/* ===== قايمة الكورسات ===== */
+.courses { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+.courses__note { margin: 0 0 14px; font-size: 13.5px; line-height: 1.7; color: #6b7280; background: #fff; border: 1px dashed #ddd6fe; border-radius: 12px; padding: 10px 12px; }
+.courses__note--ok { color: #0e8a4b; border-color: #bbf7d0; background: #f0fdf4; font-weight: 700; }
+
+.course {
+  display: block;
+  text-decoration: none;
+  background: #fff;
+  border: 1px solid #ede9fe;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgba(76, 29, 149, .05), 0 14px 30px -24px rgba(76, 29, 149, .5);
+}
+.course__cover {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 150px;
+  box-sizing: border-box;
+  color: #fff;
+  padding: 12px;
+}
+.course__cover--bio { background: linear-gradient(140deg, #7c3aed, #4c1d95); }
+.course__cover--geo { background: linear-gradient(140deg, #0e7490, #155e75); }
+.course__cover--intro { background: linear-gradient(140deg, #f59e0b, #b45309); }
+.course__label { font-size: 19px; font-weight: 800; line-height: 1.5; text-align: center; text-shadow: 0 2px 10px rgba(0, 0, 0, .25); }
+.course__badge {
+  position: absolute;
+  top: 10px;
+  inset-inline-start: 10px;
+  font-size: 12px;
+  font-weight: 800;
+  border-radius: 999px;
+  padding: 4px 10px;
+  background: rgba(255, 255, 255, .94);
+}
+.course__badge--open { color: #0e8a4b; }
+.course__badge--locked { color: #5b21b6; }
+.course__badge--free { color: #b45309; }
+.course__body { display: block; padding: 12px 14px 14px; }
+.course__name { display: block; font-size: 15px; font-weight: 800; color: #111827; line-height: 1.6; }
+.course__meta { display: block; margin-top: 3px; font-size: 13px; color: #6b7280; }
+.course__bar { display: block; height: 6px; border-radius: 999px; background: #f1ebff; margin-top: 10px; overflow: hidden; }
+.course__bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #a78bfa, #7c3aed); }
+.course__pct { display: block; margin-top: 6px; font-size: 12px; font-weight: 700; color: #7c3aed; }
+
+/* غلاف صفحة الكورس */
+.course-hero {
+  display: block;
+  border-radius: 20px;
+  padding: 18px 18px 16px;
+  color: #fff;
+  box-shadow: 0 18px 40px -30px rgba(76, 29, 149, .9);
+}
+.course-hero__label { display: block; font-size: 22px; font-weight: 800; line-height: 1.5; text-shadow: 0 2px 10px rgba(0, 0, 0, .22); }
+.course-hero__name { display: block; margin-top: 4px; font-size: 13.5px; font-weight: 600; color: rgba(255, 255, 255, .92); }
+.course-hero__meta { display: block; margin-top: 6px; font-size: 12.5px; color: rgba(255, 255, 255, .85); }
+
+/* منع أي تجاوز أفقي في شبكة الكورسات */
+html, body { overflow-x: hidden; }
+.stack, .courses { min-width: 0; }
+.course { min-width: 0; max-width: 100%; }
+.course__name, .course__meta, .course__label { overflow-wrap: anywhere; }
+
+/* ===== كروت الكورسات الكبيرة ===== */
+.courses__head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.courses__title { margin: 0; font-size: 24px; font-weight: 800; color: #3b0764; }
+.courses__count { font-size: 13px; font-weight: 700; color: #7c3aed; background: #f1ebff; border-radius: 999px; padding: 4px 10px; }
+
+.courses--big { grid-template-columns: 1fr; gap: 18px; }
+@media (min-width: 720px) { .courses--big { grid-template-columns: 1fr 1fr; } }
+
+.cc {
+  display: block;
+  text-decoration: none;
+  border-radius: 22px;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid #ede9fe;
+  box-shadow: 0 2px 4px rgba(76, 29, 149, .06), 0 22px 44px -30px rgba(76, 29, 149, .75);
+  min-width: 0;
+}
+.cc__cover {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 6px;
+  min-height: 196px;
+  padding: 18px;
+  color: #fff;
+  overflow: hidden;
+}
+.cc--bio1 .cc__cover { background: linear-gradient(145deg, #7c3aed 0%, #4c1d95 70%); }
+.cc--bio2 .cc__cover { background: linear-gradient(145deg, #c026d3 0%, #6b21a8 75%); }
+.cc--bio3 .cc__cover { background: linear-gradient(145deg, #4f46e5 0%, #1e1b4b 75%); }
+.cc--geo .cc__cover { background: linear-gradient(145deg, #0891b2 0%, #0f3f4a 75%); }
+.cc__glow {
+  position: absolute;
+  inset-inline-end: -60px;
+  top: -70px;
+  width: 220px;
+  height: 220px;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(255, 255, 255, .34), rgba(255, 255, 255, 0) 70%);
+}
+.cc__badge {
+  position: absolute;
+  top: 14px;
+  inset-inline-start: 14px;
+  font-size: 12px;
+  font-weight: 800;
+  border-radius: 999px;
+  padding: 5px 11px;
+  background: rgba(255, 255, 255, .95);
+  box-shadow: 0 6px 14px -8px rgba(0, 0, 0, .6);
+}
+.cc__badge--open { color: #0e8a4b; }
+.cc__badge--locked { color: #5b21b6; }
+.cc__title { position: relative; font-size: 21px; font-weight: 800; line-height: 1.45; text-shadow: 0 2px 12px rgba(0, 0, 0, .28); }
+.cc__sub { position: relative; font-size: 13px; font-weight: 600; color: rgba(255, 255, 255, .9); }
+.cc__body { display: block; padding: 14px 16px 16px; }
+.cc__row { display: flex; flex-wrap: wrap; gap: 6px; }
+.cc__chip { font-size: 12px; font-weight: 700; color: #4c1d95; background: #f5f3ff; border: 1px solid #ede9fe; border-radius: 999px; padding: 4px 10px; }
+.cc__chip--hrs { color: #0e7490; background: #ecfeff; border-color: #cffafe; }
+.cc__bar { display: block; height: 8px; border-radius: 999px; background: #f1ebff; margin-top: 12px; overflow: hidden; }
+.cc__bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #a78bfa, #7c3aed); }
+.cc__pct { display: block; margin-top: 7px; font-size: 12px; font-weight: 800; color: #7c3aed; }
+.course-hero--bio1 { background: linear-gradient(145deg, #7c3aed 0%, #4c1d95 75%); }
+.course-hero--bio2 { background: linear-gradient(145deg, #c026d3 0%, #6b21a8 78%); }
+.course-hero--bio3 { background: linear-gradient(145deg, #4f46e5 0%, #1e1b4b 78%); }
+.course-hero--geo { background: linear-gradient(145deg, #0891b2 0%, #0f3f4a 78%); }
+
+/* ===== الهيرو + بطاقات الاشتراك + اختيار الكورس ===== */
+.home-hero { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 4px 0 6px; }
+.home-cover { width: min(360px, 82%); border-radius: 22px; overflow: hidden; box-shadow: 0 24px 50px -30px rgba(76, 29, 149, .85); }
+.home-cover img { display: block; width: 100%; height: auto; }
+.home-cover__ph { display: grid; place-items: center; aspect-ratio: 4/3; background: linear-gradient(140deg, #7c3aed, #4c1d95); color: #fff; }
+.home-hero__title { margin: 4px 0 0; font-size: 22px; font-weight: 800; color: #3b0764; }
+.home-hero__body { margin: 0; font-size: 13.5px; font-weight: 600; color: #6b7280; }
+
+.subs { display: grid; grid-template-columns: 1fr; gap: 12px; }
+@media (min-width: 720px) { .subs { grid-template-columns: 1fr 1fr; } }
+.sub {
+  position: relative;
+  display: block;
+  text-decoration: none;
+  border-radius: 20px;
+  padding: 16px 18px;
+  color: #fff;
+  overflow: hidden;
+  box-shadow: 0 18px 34px -24px rgba(76, 29, 149, .9);
+}
+.sub::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: -40px;
+  top: -60px;
+  width: 170px;
+  height: 170px;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(255, 255, 255, .3), rgba(255, 255, 255, 0) 70%);
+}
+.sub--course { background: linear-gradient(140deg, #7c3aed, #4c1d95); }
+.sub--year { background: linear-gradient(140deg, #f59e0b, #b45309); }
+.sub__ic { font-size: 22px; }
+.sub__t { display: block; margin-top: 6px; font-size: 17px; font-weight: 800; }
+.sub__d { display: block; margin-top: 3px; font-size: 12.5px; font-weight: 600; color: rgba(255, 255, 255, .92); }
+
+.picks { display: grid; grid-template-columns: 1fr; gap: 12px; }
+@media (min-width: 720px) { .picks { grid-template-columns: 1fr 1fr; } }
+.pick { display: block; text-decoration: none; background: #fff; border: 1px solid #ede9fe; border-radius: 18px; overflow: hidden; box-shadow: 0 12px 26px -22px rgba(76, 29, 149, .6); }
+.pick__cover { position: relative; display: flex; align-items: flex-end; min-height: 104px; padding: 12px; color: #fff; }
+.pick--bio1 .pick__cover { background: linear-gradient(145deg, #7c3aed, #4c1d95); }
+.pick--bio2 .pick__cover { background: linear-gradient(145deg, #c026d3, #6b21a8); }
+.pick--bio3 .pick__cover { background: linear-gradient(145deg, #4f46e5, #1e1b4b); }
+.pick--geo .pick__cover { background: linear-gradient(145deg, #0891b2, #0f3f4a); }
+.pick__badge { position: absolute; top: 10px; inset-inline-start: 10px; font-size: 11.5px; font-weight: 800; background: rgba(255, 255, 255, .95); color: #5b21b6; border-radius: 999px; padding: 3px 9px; }
+.pick__name { font-size: 15.5px; font-weight: 800; line-height: 1.45; text-shadow: 0 2px 10px rgba(0, 0, 0, .25); }
+.pick__body { display: block; padding: 9px 12px 11px; }
+.pick__meta { font-size: 12.5px; font-weight: 700; color: #6b7280; }
+.courses__back { font-size: 13px; font-weight: 800; color: #7c3aed; text-decoration: none; }
+.course-hero__timer { display: inline-block; margin-top: 9px; background: rgba(255, 255, 255, .18); border: 1px solid rgba(255, 255, 255, .25); border-radius: 999px; padding: 5px 12px; font-size: 12.5px; font-weight: 800; }

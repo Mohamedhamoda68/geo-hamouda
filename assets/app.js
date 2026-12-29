@@ -353,158 +353,156 @@
 
   /* ---------- views ---------- */
 
-  function viewHome() {
-    var totalV = 0, totalP = 0;
-    DATA.sections.forEach(function (s) {
-      var c = counts(s);
-      totalV += c.videos; totalP += c.pdfs;
+  var COURSES = [
+    { id: "bio1", name: "أحياء — الدعامة والحركة", theme: "bio1", sections: [0, 1, 2], free: 2, note: "أول درسين مجانًا" },
+    { id: "bio2", name: "أحياء — الهرمونات", theme: "bio2", sections: [5] },
+    { id: "bio3", name: "أحياء — التكاثر", theme: "bio3", sections: [6] },
+    { id: "bio4", name: "جيولوجيا كاملة", theme: "geo", sections: [3, 4, 7, 8] }
+  ];
+
+  window.GEO_GATE_COURSES = COURSES.map(function (c) { return c.name; });
+
+  function courseOfSection(si) {
+    for (var i = 0; i < COURSES.length; i++) if (COURSES[i].sections.indexOf(si) >= 0) return i;
+    return -1;
+  }
+  function courseOpen(ci) {
+    var c = COURSES[ci];
+    if (!c) return true;
+    if (!window.GEO_GATE) return true;
+    return c.sections.every(function (si) { return window.GEO_GATE.isOpen(si); });
+  }
+  function courseItems(ci) {
+    var out = [];
+    (COURSES[ci] ? COURSES[ci].sections : []).forEach(function (si) {
+      var sec = DATA.sections[si];
+      if (!sec) return;
+      sec.items.forEach(function (it) { out.push({ si: si, it: it }); });
     });
-
-    var totals = courseTotals();
-    var exams = 0;
-    DATA.sections.forEach(function (s) {
-      var b = bankSectionByName(s.name);
-      if (b) exams += b.exams.length;
+    return out;
+  }
+  function courseStats(ci) {
+    var c = COURSES[ci] || { sections: [] };
+    var st = { videos: 0, pdfs: 0, hours: 0, exams: 0, lessons: 0 };
+    c.sections.forEach(function (si) {
+      var sec = DATA.sections[si];
+      if (!sec) return;
+      var k = counts(sec);
+      st.videos += k.videos;
+      st.pdfs += k.pdfs;
+      st.hours += Math.round((k.sec || 0) / 3600);
+      st.lessons += sec.items.length;
+      var b = bankSectionByName(sec.name);
+      if (b) st.exams += b.exams.length;
     });
+    return st;
+  }
 
-    /* السكشن الحالي مفتوح، بنفس شكل المنصة */
-    var cur = DATA.sections[0];
-    var curRows = "";
-    if (cur) {
-      var b0 = bankSectionByName(cur.name);
-      var ent = [];
-      cur.items.forEach(function (it, i) {
-        var isV = it.type === "video";
-        ent.push({
-          o: typeof it.o === "number" ? it.o : 9000 + i,
-          html: pfRow({
-            kind: isV ? "video" : "pdf",
-            href: itemHref(it),
-            title: isV ? it.title : it.name,
-            btn: isV ? "مشاهدة" : "فتح",
-            icon: isV ? ICON_PLAY : ICON_PDF,
-            pct: itemPct(0, it)
-          })
-        });
-      });
-      if (b0) b0.exams.forEach(function (e, i) {
-        var hw = bankExamKind(e) === "hw";
-        ent.push({
-          o: typeof e.o === "number" ? e.o : 9000 + i,
-          html: pfRow({
-            kind: hw ? "hw" : "exam",
-            href: "#/bank/" + e.id + "/1",
-            title: e.name,
-            btn: hw ? "فتح الواجب" : "أمتحن",
-            icon: hw ? ICON_PEN : ICON_ASK,
-            pct: bankPct(e)
-          })
-        });
-      });
-      ent.sort(function (a, b) { return a.o - b.o; });
-      curRows = ent.map(function (x) { return x.html; }).join("");
-    }
+  function planInfo() {
+    return (window.GEO_GATE && window.GEO_GATE.plan) ? window.GEO_GATE.plan() : { state: "none", exp: null };
+  }
 
-    var cards = DATA.sections.map(function (s, i) {
-      if (i === 0) return "";
-      var gLock = window.GEO_GATE && !window.GEO_GATE.isOpen(i);
+  function badgeHtml(open) {
+    if (!open) return "🔒 مقفول";
+    var pl = planInfo();
+    if (pl.state === "timed") return '<span data-exp="' + pl.exp + '">متبقي…</span>';
+    if (pl.state === "life") return "مدى الحياة";
+    return "مفتوح";
+  }
+
+  function viewCourses() {
+    var hero = '' +
+      '<section class="home-hero">' +
+        '<div class="home-cover">' +
+          (window.GEO_COVER
+            ? '<img src="' + window.GEO_COVER + '" alt="' + esc(DATA.app) + '" decoding="async">'
+            : '<span class="home-cover__ph"><span class="home-cover__ph-name">' + esc(DATA.app) + '</span></span>') +
+        '</div>' +
+      '</section>';
+
+    var subs = '' +
+      '<div class="subs">' +
+        '<a class="sub sub--course" href="#/subscribe/course">' +
+          '<span class="sub__ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5 12 4l9 4.5-9 4.5z"/><path d="M7 11v4.5c0 1.4 2.2 2.5 5 2.5s5-1.1 5-2.5V11"/></svg></span>' +
+          '<span class="sub__t">اشتراك بكورس</span>' +
+          '<span class="sub__d">اختار كورس واحد واكتب كوده — يفتح لك هو بس</span>' +
+        '</a>' +
+        '<a class="sub sub--year" href="#/lock/all">' +
+          '<span class="sub__ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l4 3 5-6 5 6 4-3-2 12H5z"/></svg></span>' +
+          '<span class="sub__t">اشتراك السنة — كل الكورسات</span>' +
+          '<span class="sub__d">كود واحد يفتح الأربعة كورسات كلها</span>' +
+        '</a>' +
+      '</div>';
+
+    var cards = COURSES.map(function (c, k) {
+      var st = courseStats(k);
+      var open = courseOpen(k);
+      var done = 0, total = 0;
+      courseItems(k).forEach(function (x) { total++; if (isSeen(x.si, x.it)) done++; });
+      var pct = total ? Math.round(done * 100 / total) : 0;
+      var bcls = open ? "cc__badge--open" : "cc__badge--locked";
+
       return '' +
-        '<a class="home-sec' + (gLock ? ' home-sec--locked' : '') + '" href="#/s/' + i + '">' +
-          '<span class="home-sec__body">' +
-            '<span class="home-sec__name">' + esc(s.name) + '</span>' +
-            '<span class="home-sec__meta">' + esc(metaLine(s)) + '</span>' +
+        '<a class="cc cc--' + esc(c.theme) + '" href="#/c/' + k + '">' +
+          '<span class="cc__cover">' +
+            '<span class="cc__glow" aria-hidden="true"></span>' +
+            '<span class="cc__badge ' + bcls + '">' + badgeHtml(open) + '</span>' +
+            '<span class="cc__title">' + esc(c.name) + '</span>' +
+            '<span class="cc__sub">' + esc(c.note || (st.videos + " فيديو · " + st.hours + " ساعة")) + '</span>' +
           '</span>' +
-          (gLock ? '<span class="home-sec__lock">🔒 مقفول</span>' : '') +
-          '<span class="home-sec__pos">(' + (totals.starts[i] || 1) + '/' + totals.total + ')</span>' +
-          '<span class="home-sec__chev">' + ICON_UP + '</span>' +
+          '<span class="cc__body">' +
+            '<span class="cc__row">' +
+              '<span class="cc__chip">' + st.videos + ' فيديو</span>' +
+              (st.pdfs ? '<span class="cc__chip">' + st.pdfs + ' ملف</span>' : '') +
+              (st.exams ? '<span class="cc__chip">' + st.exams + ' امتحان</span>' : '') +
+              '<span class="cc__chip cc__chip--hrs">' + st.hours + ' ساعة</span>' +
+            '</span>' +
+            '<span class="cc__bar"><i style="width:' + pct + '%"></i></span>' +
+            '<span class="cc__pct">' + (pct ? pct + "% خلصت" : "لسه مبدأتش") + '</span>' +
+          '</span>' +
         '</a>';
     }).join("");
 
-    var inc = [
-      totalV + " فيديو شرح كامل",
-      totalP + " أوراق PDF بملاحظات المحاضرات",
-      exams + " امتحان وواجب في بنك الأسئلة",
-      "قلم للتعليق والكتابة على صفحات PDF"
-    ];
-    var incMore = [
-      "كل سؤال في صفحة لوحده مع شرح المنصة",
-      "الترتيب زي المنصة بالظبط"
-    ];
-
-    function incRow(txt, extra) {
-      return '<li class="home-inc__row' + (extra ? ' home-inc__row--extra" hidden' : '"') + '>' +
-          '<span class="home-inc__check">' + ICON_CHECK + '</span>' +
-          '<span class="home-inc__txt">' + esc(txt) + '</span>' +
-        '</li>';
-    }
-
-    var curTop = cur ? '' +
-      '<div class="home-sec home-sec--open">' +
-        '<a class="home-sec__top" href="#/s/0">' +
-          '<span class="home-sec__body">' +
-            '<span class="home-sec__name">' + esc(cur.name) + '</span>' +
-            '<span class="home-sec__meta">' + esc(metaLine(cur)) + '</span>' +
-          '</span>' +
-          '<span class="home-sec__pos">(' + (totals.starts[0] || 1) + '/' + totals.total + ')</span>' +
-          '<span class="home-sec__chev">' + ICON_UP + '</span>' +
-        '</a>' +
-        '<div class="home-sec__items">' + curRows + '</div>' +
-      '</div>' : "";
-
     return '' +
-      '<div class="home">' +
-        '<section class="home-hero">' +
-          '<h1 class="home-hero__title">' + esc(DATA.app) + '</h1>' +
-          '<p class="home-hero__body">' + esc(DATA.dedication) + '</p>' +
-          '<a class="home-cover" href="#/s/0" aria-label="ابدأ الكورس">' +
-            (window.GEO_COVER
-              ? '<img src="' + window.GEO_COVER + '" alt="' + esc(DATA.app) + '" decoding="async">'
-              : '<span class="home-cover__ph">' +
-                  '<span class="home-cover__ph-name">' + esc(DATA.app) + '</span>' +
-                  '<span class="home-cover__ph-sub">أحياء · جيولوجيا</span>' +
-                '</span>') +
-          '</a>' +
-        '</section>' +
-        '<div class="home-body">' +
-          '<div class="home-cta">' +
-            '<a class="home-start" href="#/s/0">أبدأ الكورس</a>' +
-            '<p class="home-sub">انت مشترك بهذا الكورس !</p>' +
-          '</div>' +
-          '<div class="home-inc">' +
-            '<h3 class="home-inc__head">الدروس:</h3>' +
-            '<ul class="home-inc__list">' +
-              inc.map(function (t) { return incRow(t, false); }).join("") +
-              incMore.map(function (t) { return incRow(t, true); }).join("") +
-            '</ul>' +
-            '<button class="home-more" type="button" id="home-more">عرض المزيد</button>' +
-          '</div>' +
-          '<h2 class="home-h">الدروس</h2>' +
-          '<div class="home-secs">' + curTop + cards + '</div>' +
-          '<a class="bank-cta" href="#/bank">' +
-            '<span class="bank-cta__icon">' + ICON_PDF + '</span>' +
-            '<span class="bank-cta__body">' +
-              '<span class="bank-cta__title">بنك الأسئلة</span>' +
-              '<span class="bank-cta__meta">كل سؤال في صفحة · الإجابة وشرح المنصة</span>' +
-            '</span>' +
-            '<span class="section-card__chevron">' + ICON_CHEVRON + '</span>' +
-          '</a>' +
-          creditLine() +
+      '<div class="stack">' +
+        hero +
+        subs +
+        '<div class="courses__head">' +
+          '<h1 class="courses__title">كورساتي</h1>' +
+          '<span class="courses__count">' + COURSES.length + ' كورسات</span>' +
         '</div>' +
+        '<div class="courses courses--big">' + cards + '</div>' +
+        creditLine() +
       '</div>';
   }
 
-  function wireHome() {
-    var btn = document.getElementById("home-more");
-    if (!btn || btn.__wired) return;
-    btn.__wired = true;
-    btn.addEventListener("click", function () {
-      var extras = document.querySelectorAll(".home-inc__row--extra");
-      var open = extras.length && !extras[0].hidden;
-      Array.prototype.forEach.call(extras, function (el) { el.hidden = open; });
-      btn.textContent = open ? "عرض المزيد" : "عرض أقل";
-    });
-  }
+  function viewSubscribe() {
+    var cards = COURSES.map(function (c, k) {
+      var open = courseOpen(k);
+      var st = courseStats(k);
+      return '' +
+        '<a class="pick pick--' + esc(c.theme) + '" href="' + (open ? ("#/c/" + k) : ("#/lock/" + k)) + '">' +
+          '<span class="pick__cover">' +
+            '<span class="pick__badge">' + (open ? "مفتوح" : "🔒 مقفول") + '</span>' +
+            '<b class="pick__name">' + esc(c.name) + '</b>' +
+          '</span>' +
+          '<span class="pick__body">' +
+            '<span class="pick__meta">' + st.lessons + ' درس · ' + st.hours + ' ساعة</span>' +
+          '</span>' +
+        '</a>';
+    }).join("");
 
+    return '' +
+      '<div class="stack">' +
+        '<div class="courses__head">' +
+          '<h1 class="courses__title">اختار الكورس</h1>' +
+          '<a class="courses__back" href="#/">رجوع</a>' +
+        '</div>' +
+        '<p class="courses__note">الكود بيفتح الكورس اللي تختاره بس.</p>' +
+        '<div class="picks">' + cards + '</div>' +
+        creditLine() +
+      '</div>';
+  }
   function bankSectionByName(name) {
     var secs = (window.GEO_BANK && window.GEO_BANK.sections) || [];
     var n = String(name || "").trim();
@@ -514,9 +512,22 @@
     return null;
   }
 
+  function bankSectionsFor(sec) {
+    var out = [];
+    var names = (sec && sec.bank) || [];
+    names.forEach(function (n) { var b = bankSectionByName(n); if (b) out.push(b); });
+    if (!out.length) { var b0 = bankSectionByName(sec && sec.name); if (b0) out.push(b0); }
+    return out;
+  }
+
   function bankAppSectionByName(name) {
+    var q = String(name || "").trim();
+    for (var k = 0; k < DATA.sections.length; k++) {
+      var bn = DATA.sections[k].bank || [];
+      for (var j = 0; j < bn.length; j++) if (String(bn[j]).trim() === q) return k;
+    }
     for (var i = 0; i < DATA.sections.length; i++) {
-      if (String(DATA.sections[i].name).trim() === String(name || "").trim()) return i;
+      if (String(DATA.sections[i].name).trim() === q) return i;
     }
     return -1;
   }
@@ -587,68 +598,77 @@
       '</a>';
   }
 
-  function viewSection(idx) {
-    var s = findSection(idx);
-    if (!s) return viewNotFound();
+  function viewCourse(ci) {
+    var c = COURSES[ci];
+    if (!c) return viewNotFound();
 
-    var bsec = bankSectionByName(s.name);
-    var totals = courseTotals();
+    var open = courseOpen(ci);
+    var st = courseStats(ci);
     var entries = [];
 
-    s.items.forEach(function (it, i) {
-      var isVideo = it.type === "video";
+    courseItems(ci).forEach(function (x, k) {
+      var it = x.it, isVideo = it.type === "video";
+      var itemOpen = window.GEO_GATE ? window.GEO_GATE.isOpen(x.si) : true;
       entries.push({
-        o: typeof it.o === "number" ? it.o : 9000 + i,
+        o: k + 1,
         html: pfRow({
           kind: isVideo ? "video" : "pdf",
-          href: itemHref(it),
-          title: isVideo ? it.title : it.name,
-          btn: isVideo ? "مشاهدة" : "فتح",
+          href: itemOpen ? itemHref(it) : ("#/lock/" + ci),
+          title: (itemOpen ? "" : "🔒 ") + (isVideo ? it.title : it.name),
+          btn: itemOpen ? (isVideo ? "مشاهدة" : "فتح") : "مقفول",
           icon: isVideo ? ICON_PLAY : ICON_PDF,
-          pct: itemPct(idx, it)
+          pct: itemPct(x.si, it)
         })
       });
     });
 
-    if (bsec) {
-      bsec.exams.forEach(function (e, i) {
+    var examTotal = 0, bi = 0;
+    c.sections.forEach(function (si) {
+      var sec = DATA.sections[si];
+      var b = sec ? bankSectionByName(sec.name) : null;
+      if (!b) return;
+      examTotal += b.exams.length;
+      b.exams.forEach(function (e, n) {
         var hw = bankExamKind(e) === "hw";
         entries.push({
-          o: typeof e.o === "number" ? e.o : 9000 + i,
+          o: 100000 + (bi++) * 1000 + (typeof e.o === "number" ? e.o : n),
           html: pfRow({
             kind: hw ? "hw" : "exam",
-            href: "#/bank/" + e.id + "/1",
-            title: e.name,
-            btn: hw ? "فتح الواجب" : "أمتحن",
+            href: open ? ("#/bank/" + e.id + "/1") : ("#/lock/" + ci),
+            title: (open ? "" : "🔒 ") + e.name,
+            btn: open ? (hw ? "فتح الواجب" : "أمتحن") : "مقفول",
             icon: hw ? ICON_PEN : ICON_ASK,
             pct: bankPct(e)
           })
         });
       });
-    }
+    });
 
     entries.sort(function (a, b) { return a.o - b.o; });
     var rows = entries.map(function (en) { return en.html; }).join("");
 
-    var meta = metaLine(s);
-    if (bsec && bsec.exams.length) meta += " · " + bsec.exams.length + " امتحان";
+    var bits = [st.lessons + " درس"];
+    if (st.hours) bits.push(st.hours + " ساعة");
+    if (examTotal) bits.push(examTotal + " امتحان");
 
     return '' +
       '<div class="stack">' +
-        '<h1 class="pf-h1">' + esc(s.name) + '</h1>' +
-        '<p class="pf-listhead">الدروس</p>' +
-        '<section class="pf-hero">' +
-          '<span class="pf-hero__dot" aria-hidden="true"></span>' +
-          '<div class="pf-hero__top">' +
-            '<span class="pf-hero__pos">(' + (totals.starts[idx] || 1) + '/' + totals.total + ')</span>' +
-            '<span class="pf-hero__here">انت هنا</span>' +
-          '</div>' +
-          '<h1 class="pf-hero__title">' + esc(s.name) + '</h1>' +
-          '<p class="pf-hero__meta">' + esc(meta) + '</p>' +
+        '<section class="course-hero course-hero--' + esc(c.theme) + '">' +
+          '<b class="course-hero__label">' + esc(c.name) + '</b>' +
+          '<span class="course-hero__name">' + esc(bits.join(" · ")) + '</span>' +
+          (c.note ? '<span class="course-hero__meta">' + esc(c.note) + '</span>' : '') +
+          (planInfo().state === "timed" ? '<span class="course-hero__timer" data-exp="' + planInfo().exp + '">…</span>' : '') +
+          (planInfo().state === "life" ? '<span class="course-hero__timer">مدى الحياة</span>' : '') +
         '</section>' +
+        '<p class="pf-listhead">الدروس</p>' +
         '<div class="pf-list">' + rows + '</div>' +
         creditLine() +
       '</div>';
+  }
+
+  function viewSection(idx) {
+    var ci = courseOfSection(idx);
+    return viewCourse(ci < 0 ? 0 : ci);
   }
 
   function viewVideo(id) {
@@ -1161,53 +1181,69 @@
     var parts = hash.split("/").filter(Boolean);
     var html, title, backHref = null, backText = "رجوع";
 
-    /* قفل الأقسام: أي قسم لسه مقفول بيعرض صفحة الكود */
-    var gateIdx = null;
-    if (parts[0] === "s" && parts[1] != null) {
-      gateIdx = parseInt(parts[1], 10);
+    /* الكورس المطلوب: من #/c/<ci> أو #/s/<si> القديم */
+    var ci = null;
+    if ((parts[0] === "c" || parts[0] === "lock") && parts[1] != null) {
+      ci = parseInt(parts[1], 10);
+    } else if (parts[0] === "s" && parts[1] != null) {
+      ci = courseOfSection(parseInt(parts[1], 10));
     } else if (parts[0] === "v" && parts[1]) {
-      var gv = findItem("video", decodeURIComponent(parts[1]));
-      gateIdx = gv ? gv.index : null;
+      var hv = findItem("video", decodeURIComponent(parts[1]));
+      ci = hv ? courseOfSection(hv.index) : null;
     } else if (parts[0] === "p" && parts[1]) {
-      var gp = findItem("pdf", decodeURIComponent(parts[1]));
-      gateIdx = gp ? gp.index : null;
+      var hp = findItem("pdf", decodeURIComponent(parts[1]));
+      ci = hp ? courseOfSection(hp.index) : null;
     } else if (parts[0] === "bank" && parts[1]) {
-      var gb = bankFindExam(parts[1]);
-      var gbi = gb ? bankAppSectionByName(gb.sec.name) : -1;
-      gateIdx = gbi >= 0 ? gbi : null;
+      var hb = bankFindExam(parts[1]);
+      var bi2 = hb ? bankAppSectionByName(hb.sec.name) : -1;
+      ci = bi2 >= 0 ? courseOfSection(bi2) : null;
     }
-    if (gateIdx != null && window.GEO_GATE && !window.GEO_GATE.isOpen(gateIdx)) {
-      var gsec = findSection(gateIdx);
-      appEl.innerHTML = window.GEO_GATE.lockHtml(gateIdx, gsec ? gsec.name : "");
-      document.title = (gsec ? gsec.name + " — " : "") + DATA.app;
-      setBack("#/", "الرجوع للكورس");
+
+    var lockAll = (parts[0] === "lock" && parts[1] === "all");
+    var needLock = lockAll || (parts[0] === "lock" && ci != null) ||
+      (ci != null && !courseOpen(ci) && !(COURSES[ci] && COURSES[ci].free > 0));
+
+    if (needLock && window.GEO_GATE) {
+      var lc = lockAll ? { name: "اشتراك السنة — كل الكورسات" } : COURSES[ci];
+      if (lockAll) ci = -1;
+      appEl.innerHTML = window.GEO_GATE.lockHtml(ci, lc ? lc.name : "");
+      document.title = (lc ? lc.name + " — " : "") + DATA.app;
+      setBack("#/", "الرجوع للكورسات");
       document.body.classList.add("route-plain");
-      document.body.classList.remove("route-home");
       window.scrollTo(0, 0);
-      window.GEO_GATE.wire(appEl, gateIdx);
+      window.GEO_GATE.wire(appEl, ci);
       return;
     }
 
-    if (parts[0] === "s" && parts[1] != null) {
-      var idx = parseInt(parts[1], 10);
-      var sec = findSection(idx);
-      html = viewSection(idx);
-      title = sec ? sec.name + " — " + DATA.app : DATA.app;
+    if (parts[0] === "subscribe") {
+      html = viewSubscribe();
+      title = "اختار الكورس — " + DATA.app;
       backHref = "#/";
-      backText = "الرجوع للكورس";
+      backText = "الرجوع للكورسات";
+    } else if (parts[0] === "c" && parts[1] != null) {
+      var csec = COURSES[ci];
+      html = viewCourse(ci);
+      title = csec ? csec.name + " — " + DATA.app : DATA.app;
+      backHref = "#/";
+      backText = "الرجوع للكورسات";
+    } else if (parts[0] === "s" && parts[1] != null) {
+      var ssec = COURSES[ci];
+      html = viewCourse(ci);
+      title = ssec ? ssec.name + " — " + DATA.app : DATA.app;
+      backHref = "#/";
+      backText = "الرجوع للكورسات";
     } else if (parts[0] === "v" && parts[1]) {
       var hit = findItem("video", decodeURIComponent(parts[1]));
       html = viewVideo(decodeURIComponent(parts[1]));
       title = hit ? hit.item.title + " — " + DATA.app : DATA.app;
-      backHref = hit ? "#/s/" + hit.index : "#/";
+      backHref = ci != null ? "#/c/" + ci : "#/";
       backText = "القائمة";
     } else if (parts[0] === "bank") {
       if (parts[1]) {
         var bh = bankFindExam(parts[1]);
-        var bAppIdx = bh ? bankAppSectionByName(bh.sec.name) : -1;
         html = viewExam(parts[1], parts[2]);
         title = bh ? bh.exam.name + " — " + DATA.app : DATA.app;
-        backHref = bAppIdx >= 0 ? "#/s/" + bAppIdx : "#/";
+        backHref = ci != null ? "#/c/" + ci : "#/";
         backText = bh ? bh.sec.name : "الأقسام";
       } else {
         html = viewBank();
@@ -1219,11 +1255,11 @@
       var ph = findItem("pdf", decodeURIComponent(parts[1]));
       html = viewPdf(decodeURIComponent(parts[1]));
       title = ph ? ph.item.name + " — " + DATA.app : DATA.app;
-      backHref = ph ? "#/s/" + ph.index : "#/";
+      backHref = ci != null ? "#/c/" + ci : "#/";
       backText = "القائمة";
     } else {
-      html = viewHome();
-      title = DATA.app;
+      html = viewCourses();
+      title = "كورساتي — " + DATA.app;
     }
 
     if (window.INK && !(parts[0] === "p" && parts[1])) window.INK.unmount();
@@ -1238,16 +1274,16 @@
     void appEl.offsetWidth;
     appEl.classList.add("route-enter");
 
-    document.body.classList.toggle("route-plain", !parts[0] || parts[0] === "s" || (parts[0] === "bank" && !parts[1]));
-    document.body.classList.toggle("route-home", !parts[0]);
+    document.body.classList.toggle("route-plain", !parts[0] || parts[0] === "s" || parts[0] === "c" || parts[0] === "lock" || parts[0] === "subscribe" || (parts[0] === "bank" && !parts[1]));
     document.title = title;
     setBack(backHref, backText);
     window.scrollTo(0, 0);
+    if (window.GEO_GATE && window.GEO_GATE.startTicker) window.GEO_GATE.startTicker();
 
     if (!parts[0]) {
       if (!window.GEO_BANK) bankLoad("assets/bank.js?v=29", function () { route(); });
-      else wireHome();
-    } else if (parts[0] === "s") {
+      else { /* الرئيسية مش محتاجة تهيئة */ }
+    } else if (parts[0] === "c" || parts[0] === "s" || parts[0] === "lock" || parts[0] === "subscribe") {
       if (!window.GEO_BANK) bankLoad("assets/bank.js?v=29", function () { route(); });
     } else if (parts[0] === "bank") {
       var bh2 = parts[1] ? bankFindExam(parts[1]) : null;
