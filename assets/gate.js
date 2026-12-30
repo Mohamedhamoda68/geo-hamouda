@@ -6,10 +6,10 @@
   var FREE = [0, 1];
 
   /* خريطة الأقسام القديمة → الكورسات الأربعة */
-  var SECTION_TO_COURSE = { 0: 0, 1: 0, 2: 0, 5: 1, 6: 2, 3: 3, 4: 3, 7: 3, 8: 3 };
+  var SECTION_TO_COURSE = { 0: 0, 1: 0, 2: 0, 5: 1, 9: 1, 6: 2, 10: 2, 3: 3, 4: 3, 7: 3, 8: 3 };
   var COURSE_IDS = { bio1: 0, bio2: 1, bio3: 2, bio4: 3 };
   /* أقسام كل كورس (نفس خريطة السيرفر) */
-  var courseSections = { bio1: [0, 1, 2], bio2: [5], bio3: [6], bio4: [3, 4, 7, 8] };
+  var courseSections = { bio1: [0, 1, 2], bio2: [5, 9], bio3: [6, 10], bio4: [3, 4, 7, 8] };
   var COURSE_ORDER = ["bio1", "bio2", "bio3", "bio4"];
   function sectionsOf(ci) { return courseSections[COURSE_ORDER[ci]] || []; }
 

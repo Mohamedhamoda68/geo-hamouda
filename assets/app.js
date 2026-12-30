@@ -341,8 +341,11 @@
   }
 
   function itemHref(it) {
-    return it.type === "video" ? "#/v/" + encodeURIComponent(it.id) : "#/p/" + encodeURIComponent(it.slug);
+    if (it.type === "video") return "#/v/" + encodeURIComponent(it.id);
+    if (it.url) return it.url;                       /* ملف مرفوع مع التطبيق — يفتح في تاب جديد */
+    return "#/p/" + encodeURIComponent(it.slug);
   }
+  function isExternal(href) { return /^(pdf\/|https?:\/\/)/.test(String(href || "")); }
 
   function itemTitle(it) { return it.type === "video" ? it.title : it.name; }
 
@@ -355,8 +358,8 @@
 
   var COURSES = [
     { id: "bio1", name: "أحياء — الدعامة والحركة", theme: "bio1", sections: [0, 1, 2], free: 2, note: "أول درسين مجانًا" },
-    { id: "bio2", name: "أحياء — الهرمونات", theme: "bio2", sections: [5] },
-    { id: "bio3", name: "أحياء — التكاثر", theme: "bio3", sections: [6] },
+    { id: "bio2", name: "أحياء — الهرمونات", theme: "bio2", sections: [5, 9] },
+    { id: "bio3", name: "أحياء — التكاثر", theme: "bio3", sections: [6, 10] },
     { id: "bio4", name: "جيولوجيا كاملة", theme: "geo", sections: [3, 4, 7, 8] }
   ];
 
@@ -569,9 +572,11 @@
     var pct = o.pct || 0;
     return '' +
       '<div class="pf-item pf-item--' + o.kind + '">' +
-        '<a class="pf-row" href="' + o.href + '">' +
+        '<a class="pf-row" href="' + o.href + '"' + (isExternal(o.href) ? ' target="_blank" rel="noopener noreferrer"' : '') + '>' +
           '<span class="pf-row__icon">' + o.icon + '</span>' +
-          '<span class="pf-row__title">' + esc(o.title) + '</span>' +
+          '<span class="pf-row__title">' + esc(o.title) +
+            (o.chip ? '<span class="pf-chip">' + esc(o.chip) + '</span>' : '') +
+          '</span>' +
           '<span class="pf-row__btn">' + o.btn + '</span>' +
         '</a>' +
         '<span class="pf-bar"><span class="pf-bar__fill" style="width:' + pct + '%"></span></span>' +
@@ -606,18 +611,31 @@
     var st = courseStats(ci);
     var entries = [];
 
+    var lastSec = -1;
     courseItems(ci).forEach(function (x, k) {
       var it = x.it, isVideo = it.type === "video";
+      var sec = DATA.sections[x.si] || {};
       var itemOpen = window.GEO_GATE ? window.GEO_GATE.isOpen(x.si) : true;
+      /* أقسام المدرّس المستقل (السنتر) بتتجمّع في آخر الكورس بعد كل دروس وامتحانات المنصة */
+      var obase = sec.teacher ? 200000 : 0;
+      if (x.si !== lastSec && sec.teacher) {
+        entries.push({ o: obase + k + 0.5, html:
+          '<div class="pf-divider">' +
+            '<span class="pf-divider__badge">' + esc(sec.teacher) + '</span>' +
+            '<span class="pf-divider__txt">' + esc(sec.center || "") + (sec.center ? " · " : "") + 'محاضرات مستقلة' + '</span>' +
+          '</div>' });
+      }
+      lastSec = x.si;
       entries.push({
-        o: k + 1,
+        o: obase + k + 1,
         html: pfRow({
           kind: isVideo ? "video" : "pdf",
           href: itemOpen ? itemHref(it) : ("#/lock/" + ci),
           title: (itemOpen ? "" : "🔒 ") + (isVideo ? it.title : it.name),
           btn: itemOpen ? (isVideo ? "مشاهدة" : "فتح") : "مقفول",
           icon: isVideo ? ICON_PLAY : ICON_PDF,
-          pct: itemPct(x.si, it)
+          pct: itemPct(x.si, it),
+          chip: (sec.teacher && itemOpen) ? sec.teacher : ""
         })
       });
     });

@@ -2218,8 +2218,6 @@ body.route-home .app { padding: 0; max-width: none; }
   margin: 6px 0 0;
   font-size: 13px;
   color: #6b7280;
-  direction: ltr;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 .site-foot__dev b { color: #7c3aed; font-weight: 700; }
@@ -2564,3 +2562,50 @@ html, body { overflow-x: hidden; }
 .pick__meta { font-size: 12.5px; font-weight: 700; color: #6b7280; }
 .courses__back { font-size: 13px; font-weight: 800; color: #7c3aed; text-decoration: none; }
 .course-hero__timer { display: inline-block; margin-top: 9px; background: rgba(255, 255, 255, .18); border: 1px solid rgba(255, 255, 255, .25); border-radius: 999px; padding: 5px 12px; font-size: 12.5px; font-weight: 800; }
+
+/* ===== محاضرات د. محمد أيمن — سنتر مكة ===== */
+.pf-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 2px 6px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #7a1330 0%, #b3183f 60%, #d4a12a 100%);
+  color: #fff;
+  box-shadow: 0 6px 18px rgba(122, 19, 48, .22);
+}
+.pf-divider__badge {
+  flex: 0 0 auto;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .18);
+  border: 1px solid rgba(255, 255, 255, .45);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: .2px;
+}
+.pf-divider__txt {
+  font-size: 12.5px;
+  font-weight: 600;
+  opacity: .95;
+}
+.pf-chip {
+  display: inline-block;
+  margin-inline-start: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #fdeaea;
+  border: 1px solid #f3c7c7;
+  color: #a11d33;
+  font-size: 11px;
+  font-weight: 700;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+@media (max-width: 420px) {
+  .pf-divider { gap: 8px; padding: 9px 10px; }
+  .pf-divider__badge { font-size: 12px; padding: 3px 8px; }
+  .pf-divider__txt { font-size: 11.5px; }
+  .pf-chip { font-size: 10.5px; }
+}
